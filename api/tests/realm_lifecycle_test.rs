@@ -49,8 +49,7 @@ mod tests {
         app: std::sync::Mutex<Router>,
         /// The realm this harness bootstraps as its master realm.
         master_realm: String,
-        /// Kept alive for the process lifetime; not read directly by these tests.
-        #[allow(dead_code)]
+        state: AppState,
         pool: sqlx::PgPool,
     }
 
@@ -152,11 +151,12 @@ mod tests {
 
         let args = Arc::new(Args::default());
         let state = AppState::new(args, svc);
-        let app = router(state).expect("build router");
+        let app = router(state.clone()).expect("build router");
 
         SharedContext {
             app: std::sync::Mutex::new(app),
             master_realm,
+            state,
             pool,
         }
     }
@@ -247,6 +247,58 @@ mod tests {
                 body.contains(&name),
                 "the error should name the realm that is taken: {body}"
             );
+        });
+    }
+
+    /// The default scopes of the `security-admin-console` client of a realm.
+    async fn console_default_scopes(realm_name: &str) -> Vec<String> {
+        sqlx::query_scalar(
+            "SELECT s.name FROM client_scope_mappings m \
+             JOIN client_scopes s ON s.id = m.client_scope_id \
+             JOIN clients c ON c.id = m.client_id \
+             JOIN realms r ON r.id = c.realm_id \
+             WHERE r.name = $1 AND c.client_id = 'security-admin-console' \
+             AND m.default_scope_type = 'DEFAULT' ORDER BY s.name",
+        )
+        .bind(realm_name)
+        .fetch_all(&ctx().pool)
+        .await
+        .expect("read the scopes of the console client")
+    }
+
+    #[test]
+    #[ignore = "requires PostgreSQL — run with: cargo test -p ferriskey-api --test realm_lifecycle_test -- --ignored"]
+    fn the_console_client_has_the_default_scopes_of_its_realm() {
+        const DEFAULT_SCOPES: [&str; 5] = ["email", "openid", "organization", "profile", "roles"];
+
+        let srv = server();
+        let master = ctx().master_realm.clone();
+        rt().block_on(async {
+            let token = login(&srv, &master).await;
+            let name = unique_realm_name();
+            let created = srv
+                .post("/realms")
+                .add_header("Authorization", auth_header(&token))
+                .json(&json!({ "name": name }))
+                .await;
+            assert_eq!(created.status_code(), 201, "{}", created.text());
+            assert_eq!(console_default_scopes(&name).await, DEFAULT_SCOPES);
+
+            // A realm created before the console client received its scopes.
+            let service = &ctx().state.service;
+            service.run_data_migrations().await.expect("migrate");
+            for statement in [
+                "DELETE FROM client_scope_mappings WHERE client_id IN \
+                 (SELECT id FROM clients WHERE client_id = 'security-admin-console')",
+                "DELETE FROM data_migrations WHERE version = 3",
+            ] {
+                ctx().pool.execute(statement).await.expect("rewind");
+            }
+            assert!(console_default_scopes(&name).await.is_empty());
+
+            let report = service.run_data_migrations().await.expect("migrate again");
+            assert_eq!(report.applied.len(), 1);
+            assert_eq!(console_default_scopes(&name).await, DEFAULT_SCOPES);
         });
     }
 }

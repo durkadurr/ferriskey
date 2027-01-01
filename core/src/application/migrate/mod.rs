@@ -1,6 +1,7 @@
 pub mod context;
 pub mod m0001_seed_default_client_scopes;
 pub mod m0002_seed_organization_scope;
+pub mod m0003_assign_console_default_scopes;
 
 use ferriskey_aegis::ports::{
     ClientScopeMappingRepository, ClientScopeRepository, ProtocolMapperRepository,
@@ -15,6 +16,7 @@ use crate::{
 use self::{
     context::MigrationContext, m0001_seed_default_client_scopes::SeedDefaultClientScopes,
     m0002_seed_organization_scope::SeedOrganizationScope,
+    m0003_assign_console_default_scopes::AssignConsoleDefaultScopes,
 };
 
 /// Builds the migration runner with every registered data migration.
@@ -38,4 +40,5 @@ where
     MigrationRunner::new(repository)
         .register(SeedDefaultClientScopes)
         .register(SeedOrganizationScope)
+        .register(AssignConsoleDefaultScopes)
 }

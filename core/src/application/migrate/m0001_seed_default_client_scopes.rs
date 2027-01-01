@@ -23,7 +23,7 @@ use super::context::MigrationContext;
 ///   2. Assigns every scope as default or optional to all clients in the realm
 ///      that don't already have the mapping.
 ///
-/// The scope/mapper definitions mirror `RealmServiceImpl::seed_default_scopes_for_client`.
+/// The scope/mapper definitions mirror `RealmServiceImpl::seed_default_scopes_for_clients`.
 pub struct SeedDefaultClientScopes;
 
 type ScopeTuple = (

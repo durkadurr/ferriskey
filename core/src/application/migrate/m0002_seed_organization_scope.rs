@@ -22,7 +22,7 @@ use super::context::MigrationContext;
 /// scope, so it applies to every client without being explicitly requested.
 ///
 /// Idempotent: scope/mappers are checked by name per realm, assignments by scope id per client.
-/// Mirrors the `organization` entry in `RealmServiceImpl::seed_default_scopes_for_client`.
+/// Mirrors the `organization` entry in `RealmServiceImpl::seed_default_scopes_for_clients`.
 pub struct SeedOrganizationScope;
 
 /// `(mapper_name, mapper_type, config)` for the two org mappers on the `organization` scope.

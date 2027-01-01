@@ -205,10 +205,11 @@ where
         }
     }
 
-    async fn seed_default_scopes_for_client(
+    /// Create the default scopes of a new realm and assign them to its `client_ids`.
+    async fn seed_default_scopes_for_clients(
         &self,
         realm_id: RealmId,
-        client_id: uuid::Uuid,
+        client_ids: &[uuid::Uuid],
     ) -> Result<(), CoreError> {
         let scopes = vec![
             ("openid", true, vec![]),
@@ -359,9 +360,11 @@ where
                 })
                 .await?;
 
-            self.client_scope_mapping_repository
-                .assign_scope_to_client(client_id, scope.id, is_default, !is_default)
-                .await?;
+            for client_id in client_ids {
+                self.client_scope_mapping_repository
+                    .assign_scope_to_client(*client_id, scope.id, is_default, !is_default)
+                    .await?;
+            }
 
             for (mapper_name, mapper_type, config) in mappers {
                 self.protocol_mapper_repository
@@ -533,9 +536,6 @@ where
             })
             .await?;
 
-        self.seed_default_scopes_for_client(realm.id, account_client.id)
-            .await?;
-
         // Create the security-admin-console client for this realm so that the
         // FerrisKey webapp can initiate the OAuth flow for this realm.
         //
@@ -567,6 +567,9 @@ where
             })
             .await?;
 
+        self.seed_default_scopes_for_clients(realm.id, &[account_client.id, console_client.id])
+            .await?;
+
         // The console's callback URL is fully determined by the deployment origin and
         // the realm name, so it is registered as an exact URI. Anything broader would
         // let an authorization code be redirected off-origin (FK-002).
@@ -595,7 +598,7 @@ where
             .await?
             .across_realms();
 
-        self.seed_default_scopes_for_client(realm_id, account_client.id)
+        self.seed_default_scopes_for_clients(realm_id, &[account_client.id])
             .await
     }
 
@@ -1546,7 +1549,8 @@ mod tests {
         fn with_seed_default_scopes(mut self, new_realm_id: RealmId) -> Self {
             // 8 scopes (openid, profile, email, roles, organization,
             // offline_access, phone, address), 10 mappers across them —
-            // see `seed_default_scopes_for_client`.
+            // see `seed_default_scopes_for_clients`. Each scope goes to
+            // `ferriskey-account` and to `security-admin-console`.
             Arc::get_mut(&mut self.client_scope_repo)
                 .unwrap()
                 .expect_create()
@@ -1585,7 +1589,7 @@ mod tests {
                 .unwrap()
                 .expect_assign_scope_to_client()
                 .withf(|_, _, is_default, is_optional| *is_optional != *is_default)
-                .times(8)
+                .times(16)
                 .returning(|client_id, scope_id, is_default, _is_optional| {
                     Box::pin(async move {
                         Ok(ClientScopeMapping {
