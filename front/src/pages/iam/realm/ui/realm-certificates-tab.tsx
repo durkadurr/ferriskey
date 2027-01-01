@@ -10,6 +10,7 @@ import {
   Section,
   SwitchField,
 } from '@/components/kit'
+import { EditGate } from '@/components/edit-gate'
 import { cn } from '@/lib/utils'
 import { tokens } from '@/styles/style-tokens'
 import { formatTimestamp } from '@/utils/format-date'
@@ -196,25 +197,27 @@ export default function RealmCertificatesTab({
                     {t(`certificates.revocation.${revocationKey(anchor)}`)}
                   </td>
                   <td className={cn(tokens.table.cellPadding, 'text-right')}>
-                    <span className='inline-flex items-center gap-2'>
-                      <Button
-                        type='button'
-                        variant='outline'
-                        size='xs'
-                        onClick={() => openEdit(anchor)}
-                      >
-                        {t('certificates.edit.button')}
-                      </Button>
-                      <Button
-                        type='button'
-                        variant='destructive'
-                        size='xs'
-                        disabled={anchors.isDeleting}
-                        onClick={() => setDeleteTarget(anchor)}
-                      >
-                        {t('certificates.delete.button')}
-                      </Button>
-                    </span>
+                    <EditGate>
+                      <span className='inline-flex items-center gap-2'>
+                        <Button
+                          type='button'
+                          variant='outline'
+                          size='xs'
+                          onClick={() => openEdit(anchor)}
+                        >
+                          {t('certificates.edit.button')}
+                        </Button>
+                        <Button
+                          type='button'
+                          variant='destructive'
+                          size='xs'
+                          disabled={anchors.isDeleting}
+                          onClick={() => setDeleteTarget(anchor)}
+                        >
+                          {t('certificates.delete.button')}
+                        </Button>
+                      </span>
+                    </EditGate>
                   </td>
                 </tr>
               )
@@ -302,10 +305,12 @@ export default function RealmCertificatesTab({
         description={t('certificates.anchors.description')}
         contained={false}
         action={
-          <Button type='button' size='sm' disabled={!handlingOn} onClick={openCreate}>
-            <Plus />
-            {t('certificates.anchors.add')}
-          </Button>
+          <EditGate>
+            <Button type='button' size='sm' disabled={!handlingOn} onClick={openCreate}>
+              <Plus />
+              {t('certificates.anchors.add')}
+            </Button>
+          </EditGate>
         }
       >
         {body()}

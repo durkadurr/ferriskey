@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { AlertTriangle, Download, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/kit/button'
@@ -18,8 +18,10 @@ import {
   type PaginationMetadata,
   type ViewMode,
 } from '@/components/kit'
+import { EditFieldset, EditGate } from '@/components/edit-gate'
 import { CreateGate } from '@/components/create-gate'
 import { useEmailTemplatesBase } from '@/hooks/use-section-base'
+import { REALM_SETTINGS_URL, type RouterParams } from '@/routes/router'
 import { tokens } from '@/styles/style-tokens'
 import type { Schemas } from '@/api/api.client'
 import { emailTemplateRelationSources } from '@/api/email-template.relation'
@@ -90,6 +92,7 @@ export default function TemplatesTab({
   const narrowed = Object.values(listing.state.filters).some(Boolean)
 
   const emailTemplatesBase = useEmailTemplatesBase()
+  const { realm_name } = useParams<RouterParams>()
   const createButton = (
     <CreateGate to={`${emailTemplatesBase}/create`}>
       <Button size='sm' onClick={onCreate}>
@@ -192,9 +195,11 @@ export default function TemplatesTab({
       align: 'right',
       render: (template) => (
         <div className='flex items-center justify-end gap-1'>
-          <Button variant='ghost' size='sm' className='text-xs' onClick={() => onEdit(template.id)}>
-            <Pencil /> {t('list.templates.edit')}
-          </Button>
+          <EditGate>
+            <Button variant='ghost' size='sm' className='text-xs' onClick={() => onEdit(template.id)}>
+              <Pencil /> {t('list.templates.edit')}
+            </Button>
+          </EditGate>
           <Button
             variant='ghost'
             size='sm'
@@ -211,19 +216,21 @@ export default function TemplatesTab({
           >
             {t('list.templates.export_mjml')}
           </Button>
-          <Button
-            variant='ghost'
-            size='icon'
-            aria-label={t('list.templates.delete_aria', { name: template.name })}
-            className={
-              usedBy(template.id).length > 0
-                ? 'text-fk-amber'
-                : 'text-neutral-400 dark:text-neutral-500'
-            }
-            onClick={() => setPendingDelete(template)}
-          >
-            <Trash2 className='size-4' />
-          </Button>
+          <EditGate>
+            <Button
+              variant='ghost'
+              size='icon'
+              aria-label={t('list.templates.delete_aria', { name: template.name })}
+              className={
+                usedBy(template.id).length > 0
+                  ? 'text-fk-amber'
+                  : 'text-neutral-400 dark:text-neutral-500'
+              }
+              onClick={() => setPendingDelete(template)}
+            >
+              <Trash2 className='size-4' />
+            </Button>
+          </EditGate>
         </div>
       ),
     },
@@ -294,13 +301,15 @@ export default function TemplatesTab({
                 </div>
               </div>
               <div className='min-w-0 max-w-sm'>
-                <RelationSelect
-                  source={emailTemplateRelationSources[spec.key]}
-                  value={assignments[spec.assignmentField] ?? undefined}
-                  onChange={(id) => onAssign(spec.assignmentField, id ?? null)}
-                  label={t('list.assignment.picker_label')}
-                  noneLabel={t('list.assignment.not_configured')}
-                />
+                <EditFieldset to={REALM_SETTINGS_URL(realm_name)}>
+                  <RelationSelect
+                    source={emailTemplateRelationSources[spec.key]}
+                    value={assignments[spec.assignmentField] ?? undefined}
+                    onChange={(id) => onAssign(spec.assignmentField, id ?? null)}
+                    label={t('list.assignment.picker_label')}
+                    noneLabel={t('list.assignment.not_configured')}
+                  />
+                </EditFieldset>
                 {!counts.loadingByType[spec.key] && counts.byType[spec.key] === 0 && (
                   <p className='mt-1.5 text-xs text-neutral-400 dark:text-neutral-500'>
                     {t('list.assignment.empty')}

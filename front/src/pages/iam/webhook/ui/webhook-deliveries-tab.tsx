@@ -14,6 +14,7 @@ import {
   usePagedListing,
   type ViewMode,
 } from '@/components/kit'
+import { EditGate } from '@/components/edit-gate'
 import {
   Dialog,
   DialogContent,
@@ -215,15 +216,17 @@ export default function WebhookDeliveriesTab({ realm, webhookId }: WebhookDelive
             {t('delivery.inspect')}
           </Button>
           {isReplayable(delivery.status) && (
-            <Button
-              variant='outline'
-              size='sm'
-              disabled={isRetrying}
-              onClick={() => onRetry(delivery)}
-            >
-              <RotateCcw className='mr-1 size-3.5' />
-              {t('delivery.retry')}
-            </Button>
+            <EditGate>
+              <Button
+                variant='outline'
+                size='sm'
+                disabled={isRetrying}
+                onClick={() => onRetry(delivery)}
+              >
+                <RotateCcw className='mr-1 size-3.5' />
+                {t('delivery.retry')}
+              </Button>
+            </EditGate>
           )}
         </div>
       ),

@@ -6,6 +6,7 @@ import { ConfirmDeleteAlert } from '@/components/confirm-delete-alert'
 import { useConfirmDeleteAlert } from '@/hooks/use-confirm-delete-alert'
 import { IconTile, MetricsBand, Pill, Section } from '@/components/kit'
 import type { PillTone } from '@/components/kit'
+import { EditGate } from '@/components/edit-gate'
 import UserPasswordForm, { type UserPasswordFormProps } from './user-password-form'
 import { cn } from '@/lib/utils'
 import { tokens } from '@/styles/style-tokens'
@@ -167,17 +168,19 @@ export default function UserCredentialsTab({
 
                   <span className='flex-1' />
 
-                  <Button
-                    variant='ghost'
-                    size='icon'
-                    aria-label={t('detail.credentials.list.delete', {
-                      type: credential.credential_type,
-                    })}
-                    onClick={() => askDelete(credential)}
-                    className='size-7 shrink-0 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
-                  >
-                    <Trash2 />
-                  </Button>
+                  <EditGate>
+                    <Button
+                      variant='ghost'
+                      size='icon'
+                      aria-label={t('detail.credentials.list.delete', {
+                        type: credential.credential_type,
+                      })}
+                      onClick={() => askDelete(credential)}
+                      className='size-7 shrink-0 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
+                    >
+                      <Trash2 />
+                    </Button>
+                  </EditGate>
                 </li>
               )
             })}
@@ -191,20 +194,22 @@ export default function UserCredentialsTab({
         )}
       </Section>
 
-      <Section
-        title={
-          hasPassword
-            ? t('detail.credentials.password.title_reset')
-            : t('detail.credentials.password.title_set')
-        }
-        description={
-          hasPassword
-            ? t('detail.credentials.password.description_reset')
-            : t('detail.credentials.password.description_set')
-        }
-      >
-        <UserPasswordForm hasPassword={hasPassword} {...passwordForm} />
-      </Section>
+      <EditGate>
+        <Section
+          title={
+            hasPassword
+              ? t('detail.credentials.password.title_reset')
+              : t('detail.credentials.password.title_set')
+          }
+          description={
+            hasPassword
+              ? t('detail.credentials.password.description_reset')
+              : t('detail.credentials.password.description_set')
+          }
+        >
+          <UserPasswordForm hasPassword={hasPassword} {...passwordForm} />
+        </Section>
+      </EditGate>
 
       <p className='rounded-md border border-fk-amber-border bg-fk-amber-soft/40 px-4 py-3 text-sm text-neutral-600 dark:text-neutral-400'>
         {t('detail.credentials.warning')}

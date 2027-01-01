@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Section, IconTile } from '@/components/kit'
+import { EditFieldset, EditGate } from '@/components/edit-gate'
 import {
   permissionCatalogue,
   permissionCount,
@@ -67,13 +68,15 @@ export default function RolePermissionsTab({ value, onChange }: RolePermissionsT
             {t('permissions.granted', { granted: value.length, total: permissionCount })}
           </span>
           {value.length > 0 && (
-            <button
-              type='button'
-              onClick={() => onChange([])}
-              className='cursor-pointer text-xs text-neutral-500 dark:text-neutral-400 underline-offset-2 hover:text-fk-danger hover:underline'
-            >
-              {t('permissions.clear_all')}
-            </button>
+            <EditGate>
+              <button
+                type='button'
+                onClick={() => onChange([])}
+                className='cursor-pointer text-xs text-neutral-500 dark:text-neutral-400 underline-offset-2 hover:text-fk-danger hover:underline'
+              >
+                {t('permissions.clear_all')}
+              </button>
+            </EditGate>
           )}
         </div>
 
@@ -107,16 +110,18 @@ export default function RolePermissionsTab({ value, onChange }: RolePermissionsT
                         {t('permissions.group_enabled', { enabled, total: group.total })}
                       </p>
                     </div>
-                    <button
-                      type='button'
-                      onClick={() => (all ? clearAll(keys) : selectAll(keys))}
-                      className='shrink-0 cursor-pointer text-xs text-neutral-400 dark:text-neutral-500 underline-offset-2 hover:text-fk-primary-text hover:underline'
-                    >
-                      {all ? t('permissions.select_none') : t('permissions.select_all')}
-                    </button>
+                    <EditGate>
+                      <button
+                        type='button'
+                        onClick={() => (all ? clearAll(keys) : selectAll(keys))}
+                        className='shrink-0 cursor-pointer text-xs text-neutral-400 dark:text-neutral-500 underline-offset-2 hover:text-fk-primary-text hover:underline'
+                      >
+                        {all ? t('permissions.select_none') : t('permissions.select_all')}
+                      </button>
+                    </EditGate>
                   </div>
 
-                  <div className='mt-3 space-y-1.5'>
+                  <EditFieldset className='mt-3 space-y-1.5'>
                     {group.permissions.map((p) => {
                       const on = value.includes(p)
                       return (
@@ -161,7 +166,7 @@ export default function RolePermissionsTab({ value, onChange }: RolePermissionsT
                         </button>
                       )
                     })}
-                  </div>
+                  </EditFieldset>
                 </section>
               )
             })}

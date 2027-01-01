@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/kit/button'
 import { Input } from '@/components/ui/input'
 import { Section } from '@/components/kit'
+import { EditGate } from '@/components/edit-gate'
 import { cn } from '@/lib/utils'
 import { tokens } from '@/styles/style-tokens'
 import type { Schemas } from '@/api/api.client'
@@ -83,24 +84,28 @@ function AttributeRow({
           </>
         ) : (
           <>
-            <Button
-              variant='ghost'
-              size='icon'
-              className='size-7 text-neutral-400 dark:text-neutral-500'
-              aria-label={t('detail.attributes.edit', { key: attribute.key })}
-              onClick={() => setEditing(true)}
-            >
-              <Pencil />
-            </Button>
-            <Button
-              variant='ghost'
-              size='icon'
-              className='size-7 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
-              aria-label={t('detail.attributes.delete', { key: attribute.key })}
-              onClick={() => onDelete(attribute.key)}
-            >
-              <Trash2 />
-            </Button>
+            <EditGate>
+              <Button
+                variant='ghost'
+                size='icon'
+                className='size-7 text-neutral-400 dark:text-neutral-500'
+                aria-label={t('detail.attributes.edit', { key: attribute.key })}
+                onClick={() => setEditing(true)}
+              >
+                <Pencil />
+              </Button>
+            </EditGate>
+            <EditGate>
+              <Button
+                variant='ghost'
+                size='icon'
+                className='size-7 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
+                aria-label={t('detail.attributes.delete', { key: attribute.key })}
+                onClick={() => onDelete(attribute.key)}
+              >
+                <Trash2 />
+              </Button>
+            </EditGate>
           </>
         )}
       </div>
@@ -186,9 +191,11 @@ export default function OrganizationAttributesTab({
       contained={false}
       action={
         !adding && (
-          <Button size='sm' variant='outline' onClick={() => setAdding(true)}>
-            <Plus /> {t('detail.attributes.add')}
-          </Button>
+          <EditGate>
+            <Button size='sm' variant='outline' onClick={() => setAdding(true)}>
+              <Plus /> {t('detail.attributes.add')}
+            </Button>
+          </EditGate>
         )
       }
     >

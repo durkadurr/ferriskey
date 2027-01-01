@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button, ConfirmDestructiveDialog, EmptyState, Pill, Section } from '@/components/kit'
 import type { PillTone } from '@/components/kit'
+import { EditGate } from '@/components/edit-gate'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -206,15 +207,17 @@ export default function RealmSigningKeysTab({
                 </td>
                 <td className={cn(tokens.table.cellPadding, 'text-right')}>
                   {REVOCABLE.includes(key.status) && (
-                    <Button
-                      type='button'
-                      variant='destructive'
-                      size='xs'
-                      disabled={isRevoking}
-                      onClick={() => setRevokeTarget(key)}
-                    >
-                      {t('keys.revoke.button')}
-                    </Button>
+                    <EditGate>
+                      <Button
+                        type='button'
+                        variant='destructive'
+                        size='xs'
+                        disabled={isRevoking}
+                        onClick={() => setRevokeTarget(key)}
+                      >
+                        {t('keys.revoke.button')}
+                      </Button>
+                    </EditGate>
                   )}
                 </td>
               </tr>
@@ -232,15 +235,17 @@ export default function RealmSigningKeysTab({
         description={t('keys.description')}
         contained={false}
         action={
-          <Button
-            type='button'
-            size='sm'
-            disabled={isRotating || activeAlgorithms.length === 0}
-            onClick={openRotate}
-          >
-            <RefreshCw />
-            {t('keys.rotate.button')}
-          </Button>
+          <EditGate>
+            <Button
+              type='button'
+              size='sm'
+              disabled={isRotating || activeAlgorithms.length === 0}
+              onClick={openRotate}
+            >
+              <RefreshCw />
+              {t('keys.rotate.button')}
+            </Button>
+          </EditGate>
         }
       >
         {body()}

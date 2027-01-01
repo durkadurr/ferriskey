@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { FieldRow, Section } from '@/components/kit'
 import { DangerZone } from '@/components/kit/danger-zone'
+import { EditFieldset, EditGate } from '@/components/edit-gate'
 import WebhookHeadersField, { type WebhookHeader } from './webhook-headers-field'
 import WebhookSigningSecret from './webhook-signing-secret'
 import type { RetryPolicyDraft } from '../feature/page-webhook-detail-feature'
@@ -112,24 +113,28 @@ export default function WebhookSettingsTab({
 
       <Section title={t('settings.headers.title')} description={t('settings.headers.description')}>
         <div className='py-4'>
-          <WebhookHeadersField headers={headers} onChange={onHeadersChange} />
+          <EditFieldset>
+            <WebhookHeadersField headers={headers} onChange={onHeadersChange} />
+          </EditFieldset>
           <p className='mt-3 text-xs text-neutral-500 dark:text-neutral-400'>
             {t('settings.headers.note')}
           </p>
         </div>
       </Section>
 
-      <Section
-        title={t('settings.signature.title')}
-        description={t('settings.signature.description')}
-      >
-        <FieldRow
-          label={t('settings.signature.secret.label')}
-          description={t('settings.signature.secret.description')}
+      <EditGate>
+        <Section
+          title={t('settings.signature.title')}
+          description={t('settings.signature.description')}
         >
-          <WebhookSigningSecret realm={realm} webhookId={webhookId} />
-        </FieldRow>
-      </Section>
+          <FieldRow
+            label={t('settings.signature.secret.label')}
+            description={t('settings.signature.secret.description')}
+          >
+            <WebhookSigningSecret realm={realm} webhookId={webhookId} />
+          </FieldRow>
+        </Section>
+      </EditGate>
 
       <Section title={t('settings.retry.title')} description={t('settings.retry.description')}>
         {RETRY_FIELDS.map((field) => (

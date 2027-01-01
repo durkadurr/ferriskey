@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Pencil, Plus, Trash2, TriangleAlert, Workflow } from 'lucide-react'
 import { Button } from '@/components/kit/button'
 import { EmptyState, Pill, Section } from '@/components/kit'
+import { EditGate } from '@/components/edit-gate'
 import { ConfirmDeleteAlert } from '@/components/confirm-delete-alert'
 import { tokens } from '@/styles/style-tokens'
 import type { Schemas } from '@/api/api.client'
@@ -36,9 +37,11 @@ export default function ProviderMappersTab({
   const [pendingDelete, setPendingDelete] = useState<Mapper | null>(null)
 
   const createButton = (
-    <Button size='sm' onClick={onCreate}>
-      <Plus /> {t('mappers.add')}
-    </Button>
+    <EditGate>
+      <Button size='sm' onClick={onCreate}>
+        <Plus /> {t('mappers.add')}
+      </Button>
+    </EditGate>
   )
 
   return (
@@ -68,24 +71,28 @@ export default function ProviderMappersTab({
                   </p>
                 </div>
 
-                <Button
-                  variant='ghost'
-                  size='icon'
-                  aria-label={t('mappers.edit_mapper', { name: mapper.name })}
-                  onClick={() => onEdit(mapper)}
-                  className='size-7 text-neutral-400 hover:text-neutral-900 dark:text-neutral-500'
-                >
-                  <Pencil />
-                </Button>
-                <Button
-                  variant='ghost'
-                  size='icon'
-                  aria-label={t('mappers.delete_mapper', { name: mapper.name })}
-                  onClick={() => setPendingDelete(mapper)}
-                  className='size-7 text-neutral-400 hover:text-fk-danger dark:text-neutral-500'
-                >
-                  <Trash2 />
-                </Button>
+                <EditGate>
+                  <Button
+                    variant='ghost'
+                    size='icon'
+                    aria-label={t('mappers.edit_mapper', { name: mapper.name })}
+                    onClick={() => onEdit(mapper)}
+                    className='size-7 text-neutral-400 hover:text-neutral-900 dark:text-neutral-500'
+                  >
+                    <Pencil />
+                  </Button>
+                </EditGate>
+                <EditGate>
+                  <Button
+                    variant='ghost'
+                    size='icon'
+                    aria-label={t('mappers.delete_mapper', { name: mapper.name })}
+                    onClick={() => setPendingDelete(mapper)}
+                    className='size-7 text-neutral-400 hover:text-fk-danger dark:text-neutral-500'
+                  >
+                    <Trash2 />
+                  </Button>
+                </EditGate>
               </li>
             ))}
           </ul>

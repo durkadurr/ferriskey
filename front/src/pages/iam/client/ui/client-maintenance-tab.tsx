@@ -12,6 +12,7 @@ import {
   Section,
   type PickableEntity,
 } from '@/components/kit'
+import { EditFieldset } from '@/components/edit-gate'
 import { tokens } from '@/styles/style-tokens'
 import type { Schemas } from '@/api/api.client'
 import {
@@ -181,18 +182,20 @@ export default function ClientMaintenanceTab({
       >
         <InheritedList entries={inheritedUsers} icon={User} tone='info' />
         <div className='py-3'>
-          <EntityPicker
-            items={users}
-            value={whitelistedUserIds}
-            onChange={onWhitelistedUsersChange}
-            onSearchChange={onSearchUsers}
-            loading={isSearchingUsers}
-            addLabel={t('maintenance.users.add')}
-            searchPlaceholder={t('maintenance.users.search_placeholder')}
-            emptyIcon={User}
-            emptyHint={t('maintenance.users.empty')}
-            exhaustedHint={t('maintenance.users.exhausted')}
-          />
+          <EditFieldset>
+            <EntityPicker
+              items={users}
+              value={whitelistedUserIds}
+              onChange={onWhitelistedUsersChange}
+              onSearchChange={onSearchUsers}
+              loading={isSearchingUsers}
+              addLabel={t('maintenance.users.add')}
+              searchPlaceholder={t('maintenance.users.search_placeholder')}
+              emptyIcon={User}
+              emptyHint={t('maintenance.users.empty')}
+              exhaustedHint={t('maintenance.users.exhausted')}
+            />
+          </EditFieldset>
         </div>
       </Section>
 
@@ -203,18 +206,20 @@ export default function ClientMaintenanceTab({
       >
         <InheritedList entries={inheritedRoles} icon={ShieldCheck} tone='violet' />
         <div className='py-3'>
-          <EntityPicker
-            items={roles}
-            value={whitelistedRoleIds}
-            onChange={onWhitelistedRolesChange}
-            onSearchChange={onSearchRoles}
-            loading={isSearchingRoles}
-            addLabel={t('maintenance.roles.add')}
-            searchPlaceholder={t('maintenance.roles.search_placeholder')}
-            emptyIcon={ShieldCheck}
-            emptyHint={t('maintenance.roles.empty')}
-            exhaustedHint={t('maintenance.roles.exhausted')}
-          />
+          <EditFieldset>
+            <EntityPicker
+              items={roles}
+              value={whitelistedRoleIds}
+              onChange={onWhitelistedRolesChange}
+              onSearchChange={onSearchRoles}
+              loading={isSearchingRoles}
+              addLabel={t('maintenance.roles.add')}
+              searchPlaceholder={t('maintenance.roles.search_placeholder')}
+              emptyIcon={ShieldCheck}
+              emptyHint={t('maintenance.roles.empty')}
+              exhaustedHint={t('maintenance.roles.exhausted')}
+            />
+          </EditFieldset>
         </div>
       </Section>
 

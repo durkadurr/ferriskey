@@ -73,6 +73,7 @@ export default function ApplicationQuickstartTab({
         description={t('applications.quickstart.identity.description')}
       >
         <FieldRow
+          displayOnly
           label={t('applications.quickstart.identity.client_id_label')}
           description={t('applications.quickstart.identity.client_id_description')}
         >
@@ -88,7 +89,12 @@ export default function ApplicationQuickstartTab({
         description={t('applications.quickstart.endpoints.description')}
       >
         {endpoints.map((endpoint) => (
-          <FieldRow key={endpoint.key} label={endpoint.label} description={endpoint.description}>
+          <FieldRow
+            key={endpoint.key}
+            displayOnly
+            label={endpoint.label}
+            description={endpoint.description}
+          >
             <CopyValue
               value={endpoint.value}
               label={t('applications.quickstart.endpoints.copy', { label: endpoint.label })}

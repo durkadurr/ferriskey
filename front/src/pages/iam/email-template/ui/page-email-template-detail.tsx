@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import SaveBar from '@/components/kit/save-bar'
 import { DangerZone } from '@/components/kit/danger-zone'
 import { DetailHeader, FieldRow, IconTile, PageShell, Pill, Section } from '@/components/kit'
+import { EditGate } from '@/components/edit-gate'
 import { cn } from '@/lib/utils'
 import { tokens } from '@/styles/style-tokens'
 import type { Schemas } from '@/api/api.client'
@@ -138,9 +139,11 @@ export default function PageEmailTemplateDetail({
               <Button variant='outline' onClick={() => onExport(EXPORT_JSON)}>
                 <Download /> {t('detail.meta.export')}
               </Button>
-              <Button onClick={onOpenBuilder}>
-                <Pencil /> {t('detail.meta.open_builder')}
-              </Button>
+              <EditGate>
+                <Button onClick={onOpenBuilder}>
+                  <Pencil /> {t('detail.meta.open_builder')}
+                </Button>
+              </EditGate>
             </div>
           </div>
         }

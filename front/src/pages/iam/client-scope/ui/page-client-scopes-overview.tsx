@@ -11,6 +11,7 @@ import type {
   PagedListing,
   PaginationMetadata,
 } from '@/components/kit'
+import { EditGate } from '@/components/edit-gate'
 import type { Schemas } from '@/api/api.client'
 import { formatRelative } from '@/utils/format-date'
 
@@ -182,15 +183,17 @@ export default function PageClientScopesOverview({
       header: '',
       align: 'right',
       render: (s) => (
-        <Button
-          variant='ghost'
-          size='icon'
-          aria-label={t('list.row_delete', { name: s.name })}
-          onClick={() => setPendingDelete(s)}
-          className='size-7 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
-        >
-          <Trash2 />
-        </Button>
+        <EditGate>
+          <Button
+            variant='ghost'
+            size='icon'
+            aria-label={t('list.row_delete', { name: s.name })}
+            onClick={() => setPendingDelete(s)}
+            className='size-7 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
+          >
+            <Trash2 />
+          </Button>
+        </EditGate>
       ),
     },
   ]

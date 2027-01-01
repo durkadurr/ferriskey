@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/kit/button'
 import SaveBar from '@/components/kit/save-bar'
 import { DetailHeader, IconTile, PageShell, PageTabs, Pill, Section, type TabItem } from '@/components/kit'
+import { EditFieldset } from '@/components/edit-gate'
 import { cn } from '@/lib/utils'
 import { tokens } from '@/styles/style-tokens'
 import type { Schemas } from '@/api/api.client'
@@ -180,10 +181,12 @@ export default function PageWebhookDetail({
               }
               contained={false}
             >
-              <WebhookSubscribersField
-                value={subscribers}
-                onChange={onSubscribersChange}
-              />
+              <EditFieldset>
+                <WebhookSubscribersField
+                  value={subscribers}
+                  onChange={onSubscribersChange}
+                />
+              </EditFieldset>
             </Section>
           )}
 

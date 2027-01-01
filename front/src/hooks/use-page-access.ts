@@ -3,14 +3,14 @@ import { useParams } from 'react-router'
 import { useGetUserPermissions } from '@/api/permission.api'
 import { consoleSections, subItemUrl } from '@/components/shell/ciam/nav-config'
 import { navSections } from '@/components/shell/iam/nav'
-import { canOpen } from '@/lib/page-access'
+import { canEdit as mayEdit, canOpen } from '@/lib/page-access'
 import { ACCOUNT_URL, REALM_URL, type RouterParams } from '@/routes/router'
 import { authStore } from '@/store/auth.store'
 import userStore from '@/store/user.store'
 
 const MASTER_REALM = 'master'
 
-/** What the signed-in user may open in the browsed realm. Nothing restricted opens until it is known. */
+/** What the signed-in user may open and change in the browsed realm. Nothing restricted is allowed until it is known. */
 export function usePageAccess() {
   const { realm_name: realm = 'master' } = useParams<RouterParams>()
   const userId = userStore((state) => state.user?.id)
@@ -19,7 +19,9 @@ export function usePageAccess() {
   const held = useMemo(() => new Set(data?.data), [data])
   const can = useCallback((pathname: string) => canOpen(pathname, held), [held])
 
-  return { can, isPending, isError }
+  const canEdit = useCallback((pathname: string) => mayEdit(pathname, held), [held])
+
+  return { can, canEdit, isPending, isError }
 }
 
 /**

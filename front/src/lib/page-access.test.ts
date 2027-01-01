@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { navSections } from '../components/shell/iam/nav.ts'
-import { canOpen, isRestricted, type Permission } from './page-access.ts'
+import { canEdit, canOpen, isRestricted, type Permission } from './page-access.ts'
 
 const open = (path: string, ...held: Permission[]) => canOpen(`/realms/acme/${path}`, new Set(held))
+const edit = (path: string, ...held: Permission[]) => canEdit(`/realms/acme/${path}`, new Set(held))
 
 describe('canOpen', () => {
   it('opens every page to a realm administrator', () => {
@@ -50,5 +51,31 @@ describe('canOpen', () => {
   it('matches whole segments and ignores the realm name', () => {
     assert.equal(isRestricted('/realms/users/account'), false)
     assert.equal(isRestricted('/realms/acme/users-archive'), false)
+  })
+})
+
+describe('canEdit', () => {
+  it('refuses a viewer and accepts a manager', () => {
+    assert.equal(edit('clients/42/settings', 'view_clients'), false)
+    assert.equal(edit('clients/42/settings', 'manage_clients'), true)
+    assert.equal(edit('console/applications/42/settings', 'view_clients'), false)
+    assert.equal(edit('realm-settings/general', 'view_realm'), false)
+    assert.equal(edit('realm-settings/general', 'manage_realm'), true)
+  })
+
+  it('follows the resource of the tab rather than that of the page', () => {
+    assert.equal(edit('clients/42/scopes', 'manage_clients'), false)
+    assert.equal(edit('clients/42/scopes', 'view_clients', 'manage_client_scopes'), true)
+    assert.equal(edit('console/applications/42/api-access', 'manage_client_scopes'), true)
+    assert.equal(edit('realm-settings/maintenance', 'view_realm', 'manage_clients'), true)
+  })
+
+  it('lets a user who may only delete users delete them, not change them', () => {
+    assert.equal(edit('users/42/delete', 'view_users', 'delete_users'), true)
+    assert.equal(edit('users/42/overview', 'view_users', 'delete_users'), false)
+  })
+
+  it('leaves the account of the user editable', () => {
+    assert.equal(edit('account'), true)
   })
 })

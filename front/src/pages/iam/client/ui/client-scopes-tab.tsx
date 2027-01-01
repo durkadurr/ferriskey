@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { EmptyState, IconTile, Pill, Section, Segmented } from '@/components/kit'
+import { EditFieldset, EditGate } from '@/components/edit-gate'
 import { cn } from '@/lib/utils'
 import { tokens } from '@/styles/style-tokens'
 import type { Schemas } from '@/api/api.client'
@@ -226,13 +227,15 @@ export default function ClientScopesTab({
             title={t('scopes.assigned.title', { total: assignedScopes.length })}
             description={t('scopes.assigned.description')}
             action={
-              <Button
-                size='sm'
-                disabled={!hasAvailable}
-                onClick={() => onAddOpenChange(true)}
-              >
-                <Plus /> {t('scopes.assigned.add')}
-              </Button>
+              <EditGate>
+                <Button
+                  size='sm'
+                  disabled={!hasAvailable}
+                  onClick={() => onAddOpenChange(true)}
+                >
+                  <Plus /> {t('scopes.assigned.add')}
+                </Button>
+              </EditGate>
             }
             contained={assignedScopes.length > 0}
           >
@@ -272,40 +275,44 @@ export default function ClientScopesTab({
                       </div>
 
                       {type ? (
-                        <div className='flex shrink-0 overflow-hidden rounded-md border border-fk-line'>
-                          {ASSIGNABLE_SCOPE_TYPES.map((candidate) => (
-                            <button
-                              key={candidate}
-                              type='button'
-                              aria-pressed={type === candidate}
-                              onClick={() => type !== candidate && onSetType(scope, candidate)}
-                              className={cn(
-                                'cursor-pointer px-2 py-1 text-xs transition-colors',
-                                type === candidate
-                                  ? 'bg-fk-primary-soft font-medium text-fk-primary-text'
-                                  : 'text-neutral-500 hover:bg-neutral-50 dark:text-neutral-400 dark:hover:bg-fk-surface'
-                              )}
-                            >
-                              {t(`scopes.assigned.type.${candidate}`)}
-                            </button>
-                          ))}
-                        </div>
+                        <EditFieldset className='shrink-0'>
+                          <div className='flex shrink-0 overflow-hidden rounded-md border border-fk-line'>
+                            {ASSIGNABLE_SCOPE_TYPES.map((candidate) => (
+                              <button
+                                key={candidate}
+                                type='button'
+                                aria-pressed={type === candidate}
+                                onClick={() => type !== candidate && onSetType(scope, candidate)}
+                                className={cn(
+                                  'cursor-pointer px-2 py-1 text-xs transition-colors',
+                                  type === candidate
+                                    ? 'bg-fk-primary-soft font-medium text-fk-primary-text'
+                                    : 'text-neutral-500 hover:bg-neutral-50 dark:text-neutral-400 dark:hover:bg-fk-surface'
+                                )}
+                              >
+                                {t(`scopes.assigned.type.${candidate}`)}
+                              </button>
+                            ))}
+                          </div>
+                        </EditFieldset>
                       ) : (
                         <Pill tone='amber' mono>
                           {t('scopes.assigned.type.none')}
                         </Pill>
                       )}
 
-                      <Button
-                        variant='ghost'
-                        size='icon'
-                        disabled={!type}
-                        aria-label={t('scopes.assigned.remove', { name: scope.name })}
-                        onClick={() => onRemove(scope)}
-                        className='size-7 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
-                      >
-                        <Trash2 />
-                      </Button>
+                      <EditGate>
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          disabled={!type}
+                          aria-label={t('scopes.assigned.remove', { name: scope.name })}
+                          onClick={() => onRemove(scope)}
+                          className='size-7 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
+                        >
+                          <Trash2 />
+                        </Button>
+                      </EditGate>
                     </li>
                   )
                 })}
@@ -317,14 +324,16 @@ export default function ClientScopesTab({
                 label={t('scopes.assigned.empty.label')}
                 hint={t('scopes.assigned.empty.hint')}
                 action={
-                  <Button
-                    size='sm'
-                    variant='outline'
-                    disabled={!hasAvailable}
-                    onClick={() => onAddOpenChange(true)}
-                  >
-                    <Plus /> {t('scopes.assigned.add')}
-                  </Button>
+                  <EditGate>
+                    <Button
+                      size='sm'
+                      variant='outline'
+                      disabled={!hasAvailable}
+                      onClick={() => onAddOpenChange(true)}
+                    >
+                      <Plus /> {t('scopes.assigned.add')}
+                    </Button>
+                  </EditGate>
                 }
               />
             )}

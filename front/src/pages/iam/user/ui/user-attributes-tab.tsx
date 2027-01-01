@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/kit/button'
 import { Input } from '@/components/ui/input'
 import { Section } from '@/components/kit'
+import { EditGate } from '@/components/edit-gate'
 import { tokens } from '@/styles/style-tokens'
 import type { Schemas } from '@/api/api.client'
 
@@ -84,24 +85,28 @@ function AttributeRow({ attribute, onEdit, onDelete }: AttributeRowProps) {
           </>
         ) : (
           <>
-            <Button
-              variant='ghost'
-              size='icon'
-              aria-label={t('detail.attributes.list.edit', { key: attribute.key })}
-              onClick={() => setEditing(true)}
-              className='size-7 text-neutral-400 hover:text-neutral-900 dark:text-neutral-500 dark:hover:text-neutral-100'
-            >
-              <Pencil />
-            </Button>
-            <Button
-              variant='ghost'
-              size='icon'
-              aria-label={t('detail.attributes.list.delete', { key: attribute.key })}
-              onClick={() => onDelete(attribute.key)}
-              className='size-7 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
-            >
-              <Trash2 />
-            </Button>
+            <EditGate>
+              <Button
+                variant='ghost'
+                size='icon'
+                aria-label={t('detail.attributes.list.edit', { key: attribute.key })}
+                onClick={() => setEditing(true)}
+                className='size-7 text-neutral-400 hover:text-neutral-900 dark:text-neutral-500 dark:hover:text-neutral-100'
+              >
+                <Pencil />
+              </Button>
+            </EditGate>
+            <EditGate>
+              <Button
+                variant='ghost'
+                size='icon'
+                aria-label={t('detail.attributes.list.delete', { key: attribute.key })}
+                onClick={() => onDelete(attribute.key)}
+                className='size-7 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
+              >
+                <Trash2 />
+              </Button>
+            </EditGate>
           </>
         )}
       </div>
@@ -164,43 +169,45 @@ export default function UserAttributesTab({
         )}
       </Section>
 
-      <Section
-        title={t('detail.attributes.add.title')}
-        description={t('detail.attributes.add.description')}
-        contained={false}
-      >
-        <div className='flex flex-wrap items-start gap-2'>
-          <div className='min-w-48'>
+      <EditGate>
+        <Section
+          title={t('detail.attributes.add.title')}
+          description={t('detail.attributes.add.description')}
+          contained={false}
+        >
+          <div className='flex flex-wrap items-start gap-2'>
+            <div className='min-w-48'>
+              <Input
+                value={key}
+                onChange={(e) => setKey(e.target.value)}
+                placeholder={t('detail.attributes.add.key_placeholder')}
+                className='h-8'
+              />
+              {duplicate && (
+                <p className='mt-1 text-xs text-fk-amber'>
+                  {t('detail.attributes.add.duplicate')}
+                </p>
+              )}
+            </div>
             <Input
-              value={key}
-              onChange={(e) => setKey(e.target.value)}
-              placeholder={t('detail.attributes.add.key_placeholder')}
-              className='h-8'
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') add()
+                if (e.key === 'Escape') {
+                  setKey('')
+                  setValue('')
+                }
+              }}
+              placeholder={t('detail.attributes.add.value_placeholder')}
+              className='h-8 min-w-48 flex-1 font-mono-ui text-xs'
             />
-            {duplicate && (
-              <p className='mt-1 text-xs text-fk-amber'>
-                {t('detail.attributes.add.duplicate')}
-              </p>
-            )}
+            <Button size='sm' onClick={add} disabled={!canAdd}>
+              <Plus /> {t('detail.attributes.add.submit')}
+            </Button>
           </div>
-          <Input
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') add()
-              if (e.key === 'Escape') {
-                setKey('')
-                setValue('')
-              }
-            }}
-            placeholder={t('detail.attributes.add.value_placeholder')}
-            className='h-8 min-w-48 flex-1 font-mono-ui text-xs'
-          />
-          <Button size='sm' onClick={add} disabled={!canAdd}>
-            <Plus /> {t('detail.attributes.add.submit')}
-          </Button>
-        </div>
-      </Section>
+        </Section>
+      </EditGate>
     </>
   )
 }

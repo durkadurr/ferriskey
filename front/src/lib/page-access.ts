@@ -55,6 +55,7 @@ const PAGE_RULES: Record<string, readonly Permission[]> = {
 
   'email-templates': VIEW_EMAIL_TEMPLATES,
   'email-templates/create': ['manage_email_templates'],
+  'email-templates/*/builder': ['manage_email_templates'],
   'email-templates/smtp': VIEW_REALM,
 
   webhooks: VIEW_WEBHOOKS,
@@ -75,6 +76,34 @@ const PAGE_RULES: Record<string, readonly Permission[]> = {
   'console/authentication/sign-in-methods': VIEW_REALM,
 }
 
+/**
+ * The permissions that allow changing what a page shows, mirroring the API in
+ * the same way. Only the most specific rule that covers a path applies, since
+ * a tab may belong to another resource than its page. `users/:id/delete` is
+ * not a page: deleting a user has a permission of its own.
+ */
+const EDIT_RULES: Record<string, readonly Permission[]> = {
+  clients: ['manage_clients'],
+  'clients/*/roles': ['manage_roles'],
+  'clients/*/scopes': ['manage_client_scopes'],
+  'clients/*/api-access': ['manage_client_scopes'],
+  users: ['manage_users'],
+  'users/*/delete': ['manage_users', 'delete_users'],
+  'users/*/organizations': ['manage_organizations'],
+  roles: ['manage_roles'],
+  'client-scopes': ['manage_client_scopes'],
+  organizations: ['manage_organizations'],
+  'realm-settings': REALM_ADMIN_ONLY,
+  'realm-settings/maintenance': ['manage_clients'],
+  portal: REALM_ADMIN_ONLY,
+  'email-templates': ['manage_email_templates'],
+  'email-templates/smtp': REALM_ADMIN_ONLY,
+  webhooks: ['manage_webhooks'],
+  'identity-providers': ['manage_identity_providers'],
+  'user-federation': REALM_ADMIN_ONLY,
+  'console/authentication/sign-in-methods': REALM_ADMIN_ONLY,
+}
+
 /** Console sections that show the same resource as an admin page, and so share its rules. */
 const CONSOLE_ALIASES: Record<string, string> = {
   'console/user-management/identities': 'users',
@@ -90,9 +119,13 @@ const CONSOLE_ALIASES: Record<string, string> = {
 
 const segmentsOf = (path: string) => path.split('/').filter(Boolean)
 
-const rules = Object.entries(PAGE_RULES).map(
-  ([pattern, permissions]) => [segmentsOf(pattern), permissions] as const
-)
+const compile = (rules: Record<string, readonly Permission[]>) =>
+  Object.entries(rules).map(
+    ([pattern, permissions]) => [segmentsOf(pattern), permissions] as const
+  )
+
+const pageRules = compile(PAGE_RULES)
+const editRules = compile(EDIT_RULES)
 
 const aliases = Object.entries(CONSOLE_ALIASES).map(
   ([from, to]) => [segmentsOf(from), segmentsOf(to)] as const
@@ -101,7 +134,7 @@ const aliases = Object.entries(CONSOLE_ALIASES).map(
 const covers = (pattern: readonly string[], path: readonly string[]) =>
   pattern.length <= path.length && pattern.every((part, i) => part === '*' || part === path[i])
 
-function rulesFor(pathname: string) {
+function rulesFor(rules: typeof pageRules, pathname: string) {
   const path = segmentsOf(pathname.replace(/^\/realms\/[^/]+/, ''))
   const alias = aliases.find(([from]) => covers(from, path))
   const paths = alias ? [path, [...alias[1], ...path.slice(alias[0].length)]] : [path]
@@ -109,11 +142,18 @@ function rulesFor(pathname: string) {
   return rules.filter(([pattern]) => paths.some((candidate) => covers(pattern, candidate)))
 }
 
-export const isRestricted = (pathname: string) => rulesFor(pathname).length > 0
+export const isRestricted = (pathname: string) => rulesFor(pageRules, pathname).length > 0
 
 export function canOpen(pathname: string, held: ReadonlySet<Permission>): boolean {
   return (
     held.has('manage_realm') ||
-    rulesFor(pathname).every(([, permissions]) => permissions.some((p) => held.has(p)))
+    rulesFor(pageRules, pathname).every(([, permissions]) => permissions.some((p) => held.has(p)))
   )
+}
+
+export function canEdit(pathname: string, held: ReadonlySet<Permission>): boolean {
+  if (held.has('manage_realm')) return true
+
+  const [rule] = rulesFor(editRules, pathname).sort(([a], [b]) => b.length - a.length)
+  return !rule || rule[1].some((p) => held.has(p))
 }

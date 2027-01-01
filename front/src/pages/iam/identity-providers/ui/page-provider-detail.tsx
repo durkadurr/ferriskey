@@ -248,6 +248,7 @@ export default function PageProviderDetail({
           </FieldRow>
 
           <FieldRow
+            displayOnly
             label={t('redirect_uri.label')}
             description={t('detail.redirect_uri_description')}
           >

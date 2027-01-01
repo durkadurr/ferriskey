@@ -11,6 +11,7 @@ import type {
   PaginationMetadata,
   PillTone,
 } from '@/components/kit'
+import { EditGate } from '@/components/edit-gate'
 import ProviderIcon from '@/components/provider-icon'
 import {
   ALL_TEMPLATES,
@@ -221,15 +222,17 @@ export default function PageProvidersOverview({
       header: '',
       align: 'right',
       render: (p) => (
-        <Button
-          variant='ghost'
-          size='icon'
-          aria-label={t('list.row_delete', { name: providerName(p) })}
-          className='text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
-          onClick={() => onDelete(p)}
-        >
-          <Trash2 className='size-4' />
-        </Button>
+        <EditGate>
+          <Button
+            variant='ghost'
+            size='icon'
+            aria-label={t('list.row_delete', { name: providerName(p) })}
+            className='text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
+            onClick={() => onDelete(p)}
+          >
+            <Trash2 className='size-4' />
+          </Button>
+        </EditGate>
       ),
     },
   ]
@@ -355,29 +358,31 @@ export default function PageProvidersOverview({
         emptyLabel={t('list.empty.label')}
         emptyHint={t('list.empty.hint')}
         emptyAction={
-          <div className='flex flex-col items-center gap-4'>
-            {addButton}
-            <div>
-              <p className='text-center text-xs text-neutral-500 dark:text-neutral-400'>
-                {t('list.empty.popular')}
-              </p>
-              <div className='mt-2 flex items-center justify-center gap-2'>
-                {popularTemplates.map((template) => (
-                  <button
-                    key={template.id}
-                    type='button'
-                    onClick={() => onQuickCreate(template.id)}
-                    className='flex cursor-pointer flex-col items-center gap-1.5 rounded-md px-2.5 py-2 transition-colors hover:bg-neutral-50 dark:hover:bg-fk-surface'
-                  >
-                    <ProviderIcon icon={template.icon} size='sm' />
-                    <span className='text-xs text-neutral-500 dark:text-neutral-400'>
-                      {templateDisplayName(template)}
-                    </span>
-                  </button>
-                ))}
+          <CreateGate>
+            <div className='flex flex-col items-center gap-4'>
+              {addButton}
+              <div>
+                <p className='text-center text-xs text-neutral-500 dark:text-neutral-400'>
+                  {t('list.empty.popular')}
+                </p>
+                <div className='mt-2 flex items-center justify-center gap-2'>
+                  {popularTemplates.map((template) => (
+                    <button
+                      key={template.id}
+                      type='button'
+                      onClick={() => onQuickCreate(template.id)}
+                      className='flex cursor-pointer flex-col items-center gap-1.5 rounded-md px-2.5 py-2 transition-colors hover:bg-neutral-50 dark:hover:bg-fk-surface'
+                    >
+                      <ProviderIcon icon={template.icon} size='sm' />
+                      <span className='text-xs text-neutral-500 dark:text-neutral-400'>
+                        {templateDisplayName(template)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
+          </CreateGate>
         }
       />
 

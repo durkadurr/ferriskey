@@ -43,6 +43,7 @@ import {
   type PagedListing,
   type ViewMode,
 } from '@/components/kit'
+import { EditFieldset, EditGate } from '@/components/edit-gate'
 import { useUserSearch } from '@/api/user.api'
 import { useRoleSearch } from '@/api/role.api'
 import { apiErrorMessage } from '@/lib/api-error'
@@ -260,14 +261,16 @@ function MembersTab({ realm, orgId, group }: { realm?: string; orgId?: string; g
       header: '',
       align: 'right',
       render: (member) => (
-        <button
-          type='button'
-          className='text-muted-foreground hover:text-destructive'
-          title={t('groups.members.remove')}
-          onClick={() => removeMember.mutate(member.user_id, { onError: fail })}
-        >
-          <Trash2 className='h-4 w-4' />
-        </button>
+        <EditGate>
+          <button
+            type='button'
+            className='text-muted-foreground hover:text-destructive'
+            title={t('groups.members.remove')}
+            onClick={() => removeMember.mutate(member.user_id, { onError: fail })}
+          >
+            <Trash2 className='h-4 w-4' />
+          </button>
+        </EditGate>
       ),
     },
   ]
@@ -278,7 +281,9 @@ function MembersTab({ realm, orgId, group }: { realm?: string; orgId?: string; g
         <h2 className='text-base font-semibold'>
           {t('groups.members.title', { total: data?.metadata.total ?? 0 })}
         </h2>
-        <AddMembersDialog realm={realm} orgId={orgId} groupId={group.id} />
+        <EditGate>
+          <AddMembersDialog realm={realm} orgId={orgId} groupId={group.id} />
+        </EditGate>
       </div>
       <ListingToolbar
         listing={listing}
@@ -345,17 +350,19 @@ function RolesTab({ realm, orgId, group }: { realm?: string; orgId?: string; gro
   return (
     <div className='flex flex-col gap-3'>
       <p className='text-sm text-muted-foreground'>{t('groups.roles.description')}</p>
-      <MultipleSelector
-        value={value}
-        options={options}
-        onChange={onChange}
-        inputProps={{ onValueChange: setSearch }}
-        placeholder={t('groups.roles.search_placeholder')}
-        hidePlaceholderWhenSelected
-        emptyIndicator={
-          <p className='text-center text-sm text-muted-foreground'>{t('groups.roles.empty')}</p>
-        }
-      />
+      <EditFieldset>
+        <MultipleSelector
+          value={value}
+          options={options}
+          onChange={onChange}
+          inputProps={{ onValueChange: setSearch }}
+          placeholder={t('groups.roles.search_placeholder')}
+          hidePlaceholderWhenSelected
+          emptyIndicator={
+            <p className='text-center text-sm text-muted-foreground'>{t('groups.roles.empty')}</p>
+          }
+        />
+      </EditFieldset>
     </div>
   )
 }
@@ -414,13 +421,15 @@ function AttributesTab({
                   <TableCell className='font-mono text-sm'>{a.key}</TableCell>
                   <TableCell className='text-sm'>{a.value}</TableCell>
                   <TableCell>
-                    <button
-                      type='button'
-                      className='text-muted-foreground hover:text-destructive'
-                      onClick={() => remove.mutate(a.key, { onError: fail })}
-                    >
-                      <Trash2 className='h-4 w-4' />
-                    </button>
+                    <EditGate>
+                      <button
+                        type='button'
+                        className='text-muted-foreground hover:text-destructive'
+                        onClick={() => remove.mutate(a.key, { onError: fail })}
+                      >
+                        <Trash2 className='h-4 w-4' />
+                      </button>
+                    </EditGate>
                   </TableCell>
                 </TableRow>
               ))
@@ -428,21 +437,23 @@ function AttributesTab({
           </TableBody>
         </Table>
       </div>
-      <div className='flex items-center gap-2'>
-        <Input
-          placeholder={t('groups.attributes.key_placeholder')}
-          value={key}
-          onChange={(e) => setKey(e.target.value)}
-        />
-        <Input
-          placeholder={t('groups.attributes.value_placeholder')}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-        />
-        <Button variant='outline' disabled={!key || !value} onClick={save}>
-          {t('groups.attributes.add')}
-        </Button>
-      </div>
+      <EditGate>
+        <div className='flex items-center gap-2'>
+          <Input
+            placeholder={t('groups.attributes.key_placeholder')}
+            value={key}
+            onChange={(e) => setKey(e.target.value)}
+          />
+          <Input
+            placeholder={t('groups.attributes.value_placeholder')}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+          />
+          <Button variant='outline' disabled={!key || !value} onClick={save}>
+            {t('groups.attributes.add')}
+          </Button>
+        </div>
+      </EditGate>
     </div>
   )
 }
@@ -489,15 +500,19 @@ function SubGroupsTab({
   return (
     <div className='flex flex-col gap-3'>
       <div className='flex items-center gap-2'>
-        <Input
-          placeholder={t('groups.subgroups.name_placeholder')}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && create()}
-        />
-        <Button variant='outline' disabled={!name} onClick={create}>
-          {t('groups.subgroups.add')}
-        </Button>
+        <EditGate>
+          <Input
+            placeholder={t('groups.subgroups.name_placeholder')}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && create()}
+          />
+        </EditGate>
+        <EditGate>
+          <Button variant='outline' disabled={!name} onClick={create}>
+            {t('groups.subgroups.add')}
+          </Button>
+        </EditGate>
         <Button variant='ghost' onClick={() => onBrowse(group.id)}>
           {t('groups.subgroups.browse')}
         </Button>
@@ -713,22 +728,26 @@ function GroupsTable({
               <FolderTree className='h-4 w-4' />
             </button>
           )}
-          <button
-            type='button'
-            className='text-muted-foreground hover:text-foreground'
-            title={t('groups.tree.add_child')}
-            onClick={() => onAddChild(group)}
-          >
-            <Plus className='h-4 w-4' />
-          </button>
-          <button
-            type='button'
-            className='text-muted-foreground hover:text-destructive'
-            title={t('groups.tree.delete')}
-            onClick={() => onDelete(group)}
-          >
-            <Trash2 className='h-4 w-4' />
-          </button>
+          <EditGate>
+            <button
+              type='button'
+              className='text-muted-foreground hover:text-foreground'
+              title={t('groups.tree.add_child')}
+              onClick={() => onAddChild(group)}
+            >
+              <Plus className='h-4 w-4' />
+            </button>
+          </EditGate>
+          <EditGate>
+            <button
+              type='button'
+              className='text-muted-foreground hover:text-destructive'
+              title={t('groups.tree.delete')}
+              onClick={() => onDelete(group)}
+            >
+              <Trash2 className='h-4 w-4' />
+            </button>
+          </EditGate>
         </div>
       ),
     },
@@ -837,18 +856,20 @@ export default function PageOrganizationGroupsFeature() {
   return (
     <div className='flex flex-col gap-6'>
       <div className='flex flex-col gap-3 rounded-md border p-3'>
-        <div className='flex items-center gap-2'>
-          <Input
-            className='max-w-sm'
-            placeholder={t('groups.tree.new_placeholder')}
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && createRoot()}
-          />
-          <Button variant='outline' disabled={!newName} onClick={createRoot}>
-            {t('groups.tree.add')}
-          </Button>
-        </div>
+        <EditGate>
+          <div className='flex items-center gap-2'>
+            <Input
+              className='max-w-sm'
+              placeholder={t('groups.tree.new_placeholder')}
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && createRoot()}
+            />
+            <Button variant='outline' disabled={!newName} onClick={createRoot}>
+              {t('groups.tree.add')}
+            </Button>
+          </div>
+        </EditGate>
         <GroupsTable
           realm={realm_name}
           orgId={organizationId}

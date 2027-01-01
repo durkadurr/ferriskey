@@ -2,6 +2,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import type { ReactNode} from 'react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation } from 'react-router-dom'
+import { usePageAccess } from '@/hooks/use-page-access'
 import { cn } from '@/lib/utils'
 import { Button } from './button'
 
@@ -24,7 +26,7 @@ export interface SaveBarProps {
 }
 
 export default function SaveBar({
-  show,
+  show: dirty,
   title,
   description,
   actions,
@@ -33,6 +35,9 @@ export default function SaveBar({
   className,
 }: SaveBarProps) {
   const { t } = useTranslation()
+  const { pathname } = useLocation()
+  const { canEdit } = usePageAccess()
+  const show = dirty && canEdit(pathname)
   const prefersReducedMotion = useReducedMotion()
   const barRef = useRef<HTMLDivElement>(null)
   const [barHeight, setBarHeight] = useState(0)

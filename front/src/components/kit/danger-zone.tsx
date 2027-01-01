@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { Button } from '@/components/kit/button'
 import { ConfirmDeleteAlert } from '@/components/confirm-delete-alert'
+import { EditGate } from '@/components/edit-gate'
 import { ConfirmDestructiveDialog } from './confirm-destructive-dialog'
 
 export interface DangerZoneProps {
+  /** Passed to `EditGate`, which hides the zone from users who may not use it. */
+  to?: string
   label: string
   description: string
   buttonLabel: string
@@ -23,6 +26,7 @@ export interface DangerZoneProps {
 }
 
 export function DangerZone({
+  to,
   label,
   description,
   buttonLabel,
@@ -39,7 +43,7 @@ export function DangerZone({
   const [open, setOpen] = useState(false)
 
   return (
-    <>
+    <EditGate to={to}>
       <section className='rounded-lg border border-fk-danger-border bg-fk-danger-soft/40 p-5'>
         <div className='flex flex-wrap items-start justify-between gap-4'>
           <div className='min-w-0 max-w-xl'>
@@ -83,6 +87,6 @@ export function DangerZone({
           onCancel={() => setOpen(false)}
         />
       )}
-    </>
+    </EditGate>
   )
 }

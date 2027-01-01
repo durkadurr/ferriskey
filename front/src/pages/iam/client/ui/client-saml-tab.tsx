@@ -13,6 +13,7 @@ import SaveBar from '@/components/kit/save-bar'
 import { ConfirmDeleteAlert } from '@/components/confirm-delete-alert'
 import { useConfirmDeleteAlert } from '@/hooks/use-confirm-delete-alert'
 import { FieldRow, Section, SwitchField } from '@/components/kit'
+import { EditGate } from '@/components/edit-gate'
 import {
   ATTRIBUTE_NAME_FORMAT_OPTIONS,
   BUILT_IN_SOURCE_OPTIONS,
@@ -214,9 +215,11 @@ export default function ClientSamlTab({
 
       {!isConfigured && (
         <div>
-          <Button type='button' disabled={isSaving} onClick={onSubmit}>
-            {t('saml.enable')}
-          </Button>
+          <EditGate>
+            <Button type='button' disabled={isSaving} onClick={onSubmit}>
+              {t('saml.enable')}
+            </Button>
+          </EditGate>
         </div>
       )}
 
@@ -232,15 +235,17 @@ export default function ClientSamlTab({
                 <p className='text-xs text-neutral-500 dark:text-neutral-400'>
                   {t('saml.mappers.empty')}
                 </p>
-                <Button
-                  type='button'
-                  variant='outline'
-                  size='sm'
-                  disabled={isCreatingMapper}
-                  onClick={onAddCommonProfile}
-                >
-                  {t('saml.mappers.add_common_profile')}
-                </Button>
+                <EditGate>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    size='sm'
+                    disabled={isCreatingMapper}
+                    onClick={onAddCommonProfile}
+                  >
+                    {t('saml.mappers.add_common_profile')}
+                  </Button>
+                </EditGate>
               </div>
             ) : (
               <ul className={cn(tokens.surface.panel, 'px-3', tokens.surface.divider)}>
@@ -267,117 +272,121 @@ export default function ClientSamlTab({
                     <span className='shrink-0 text-[11px] text-neutral-400 dark:text-neutral-500'>
                       {describeAttributeNameFormat(mapper.name_format)}
                     </span>
-                    <Button
-                      variant='ghost'
-                      size='icon'
-                      disabled={isDeletingMapper}
-                      aria-label={t('saml.mappers.remove', { name: mapper.name })}
-                      onClick={() => askDeleteMapper(mapper)}
-                      className='size-7 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
-                    >
-                      <Trash2 />
-                    </Button>
+                    <EditGate>
+                      <Button
+                        variant='ghost'
+                        size='icon'
+                        disabled={isDeletingMapper}
+                        aria-label={t('saml.mappers.remove', { name: mapper.name })}
+                        onClick={() => askDeleteMapper(mapper)}
+                        className='size-7 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
+                      >
+                        <Trash2 />
+                      </Button>
+                    </EditGate>
                   </li>
                 ))}
               </ul>
             )}
 
-            <div className={cn(tokens.surface.panel, 'grid gap-3 p-4 md:grid-cols-2')}>
-              <div>
-                <label
-                  className='block pb-1 text-xs font-medium text-neutral-900 dark:text-neutral-100'
-                  htmlFor='saml-mapper-name'
-                >
-                  {t('saml.mappers.name.label')}
-                </label>
-                <Input
-                  id='saml-mapper-name'
-                  value={mapperDraft.name}
-                  onChange={(e) => onMapperDraftChange({ name: e.target.value })}
-                  className='font-mono-ui'
-                  aria-invalid={Boolean(mapperErrors.name)}
-                />
-                {mapperErrors.name && (
-                  <p className='mt-1.5 text-xs text-fk-danger'>{mapperErrors.name}</p>
-                )}
-              </div>
-
-              <div>
-                <label className='block pb-1 text-xs font-medium text-neutral-900 dark:text-neutral-100'>
-                  {t('saml.mappers.source.label')}
-                </label>
-                <Select
-                  value={mapperDraft.source}
-                  onValueChange={(v) => onMapperDraftChange({ source: v })}
-                >
-                  <SelectTrigger className='w-full'>
-                    <SelectValue placeholder={t('saml.mappers.source.placeholder')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {BUILT_IN_SOURCE_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                    <SelectItem value={CUSTOM_ATTRIBUTE_SOURCE}>
-                      {t('saml.mappers.source.custom')}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {isCustomSource && (
+            <EditGate>
+              <div className={cn(tokens.surface.panel, 'grid gap-3 p-4 md:grid-cols-2')}>
                 <div>
                   <label
                     className='block pb-1 text-xs font-medium text-neutral-900 dark:text-neutral-100'
-                    htmlFor='saml-mapper-custom-key'
+                    htmlFor='saml-mapper-name'
                   >
-                    {t('saml.mappers.custom_key.label')}
+                    {t('saml.mappers.name.label')}
                   </label>
                   <Input
-                    id='saml-mapper-custom-key'
-                    value={mapperDraft.customKey}
-                    onChange={(e) => onMapperDraftChange({ customKey: e.target.value })}
+                    id='saml-mapper-name'
+                    value={mapperDraft.name}
+                    onChange={(e) => onMapperDraftChange({ name: e.target.value })}
                     className='font-mono-ui'
-                    aria-invalid={Boolean(mapperErrors.customKey)}
+                    aria-invalid={Boolean(mapperErrors.name)}
                   />
-                  {mapperErrors.customKey && (
-                    <p className='mt-1.5 text-xs text-fk-danger'>{mapperErrors.customKey}</p>
+                  {mapperErrors.name && (
+                    <p className='mt-1.5 text-xs text-fk-danger'>{mapperErrors.name}</p>
                   )}
                 </div>
-              )}
 
-              <div>
-                <label className='block pb-1 text-xs font-medium text-neutral-900 dark:text-neutral-100'>
-                  {t('saml.mappers.name_format.label')}
-                </label>
-                <Select
-                  value={mapperDraft.nameFormat}
-                  onValueChange={(v) => onMapperDraftChange({ nameFormat: v })}
-                >
-                  <SelectTrigger className='w-full'>
-                    <SelectValue placeholder={t('saml.mappers.name_format.placeholder')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ATTRIBUTE_NAME_FORMAT_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
+                <div>
+                  <label className='block pb-1 text-xs font-medium text-neutral-900 dark:text-neutral-100'>
+                    {t('saml.mappers.source.label')}
+                  </label>
+                  <Select
+                    value={mapperDraft.source}
+                    onValueChange={(v) => onMapperDraftChange({ source: v })}
+                  >
+                    <SelectTrigger className='w-full'>
+                      <SelectValue placeholder={t('saml.mappers.source.placeholder')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {BUILT_IN_SOURCE_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                      <SelectItem value={CUSTOM_ATTRIBUTE_SOURCE}>
+                        {t('saml.mappers.source.custom')}
                       </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+                    </SelectContent>
+                  </Select>
+                </div>
 
-              <div className='md:col-span-2'>
-                <Button
-                  type='button'
-                  disabled={!canAddMapper || isCreatingMapper}
-                  onClick={onAddMapper}
-                >
-                  {t('saml.mappers.submit')}
-                </Button>
+                {isCustomSource && (
+                  <div>
+                    <label
+                      className='block pb-1 text-xs font-medium text-neutral-900 dark:text-neutral-100'
+                      htmlFor='saml-mapper-custom-key'
+                    >
+                      {t('saml.mappers.custom_key.label')}
+                    </label>
+                    <Input
+                      id='saml-mapper-custom-key'
+                      value={mapperDraft.customKey}
+                      onChange={(e) => onMapperDraftChange({ customKey: e.target.value })}
+                      className='font-mono-ui'
+                      aria-invalid={Boolean(mapperErrors.customKey)}
+                    />
+                    {mapperErrors.customKey && (
+                      <p className='mt-1.5 text-xs text-fk-danger'>{mapperErrors.customKey}</p>
+                    )}
+                  </div>
+                )}
+
+                <div>
+                  <label className='block pb-1 text-xs font-medium text-neutral-900 dark:text-neutral-100'>
+                    {t('saml.mappers.name_format.label')}
+                  </label>
+                  <Select
+                    value={mapperDraft.nameFormat}
+                    onValueChange={(v) => onMapperDraftChange({ nameFormat: v })}
+                  >
+                    <SelectTrigger className='w-full'>
+                      <SelectValue placeholder={t('saml.mappers.name_format.placeholder')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ATTRIBUTE_NAME_FORMAT_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className='md:col-span-2'>
+                  <Button
+                    type='button'
+                    disabled={!canAddMapper || isCreatingMapper}
+                    onClick={onAddMapper}
+                  >
+                    {t('saml.mappers.submit')}
+                  </Button>
+                </div>
               </div>
-            </div>
+            </EditGate>
           </div>
         </Section>
       )}

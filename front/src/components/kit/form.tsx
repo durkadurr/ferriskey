@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/kit/button'
+import { EditFieldset } from '@/components/edit-gate'
 
 export function FieldRow({
   label,
@@ -13,6 +14,7 @@ export function FieldRow({
   children,
   className,
   layout = 'split',
+  displayOnly = false,
 }: {
   label: string
   description?: string
@@ -20,7 +22,11 @@ export function FieldRow({
   children: ReactNode
   className?: string
   layout?: 'split' | 'stacked'
+  /** The row shows a value and changes nothing, so its controls (copy, reveal) stay enabled for viewers. */
+  displayOnly?: boolean
 }) {
+  const content = displayOnly ? children : <EditFieldset>{children}</EditFieldset>
+
   if (layout === 'stacked') {
     return (
       <div className={cn('space-y-1.5 py-4', className)}>
@@ -31,7 +37,7 @@ export function FieldRow({
           {label}
         </label>
         {description && <p className='text-xs text-neutral-500 dark:text-neutral-400'>{description}</p>}
-        <div className='pt-0.5'>{children}</div>
+        <div className='pt-0.5'>{content}</div>
       </div>
     )
   }
@@ -56,7 +62,7 @@ export function FieldRow({
           </p>
         )}
       </div>
-      <div className='min-w-0'>{children}</div>
+      <div className='min-w-0'>{content}</div>
     </div>
   )
 }

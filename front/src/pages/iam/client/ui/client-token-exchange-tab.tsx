@@ -13,6 +13,7 @@ import {
   Section,
   SwitchField,
 } from '@/components/kit'
+import { EditGate } from '@/components/edit-gate'
 import {
   Dialog,
   DialogContent,
@@ -290,9 +291,11 @@ export default function ClientTokenExchangeTab({
   const { t } = useTranslation('client')
 
   const addButton = (
-    <Button size='sm' disabled={!canCreate} onClick={() => onCreateOpenChange(true)}>
-      <Plus /> {t('token_exchange.add')}
-    </Button>
+    <EditGate>
+      <Button size='sm' disabled={!canCreate} onClick={() => onCreateOpenChange(true)}>
+        <Plus /> {t('token_exchange.add')}
+      </Button>
+    </EditGate>
   )
 
   return (
@@ -349,15 +352,17 @@ export default function ClientTokenExchangeTab({
                   {t('token_exchange.list.delegation')}
                 </Pill>
 
-                <Button
-                  variant='ghost'
-                  size='icon'
-                  aria-label={t('token_exchange.list.delete', { name: policy.target_audience })}
-                  onClick={() => onRequestDelete(policy)}
-                  className='size-7 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
-                >
-                  <Trash2 />
-                </Button>
+                <EditGate>
+                  <Button
+                    variant='ghost'
+                    size='icon'
+                    aria-label={t('token_exchange.list.delete', { name: policy.target_audience })}
+                    onClick={() => onRequestDelete(policy)}
+                    className='size-7 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
+                  >
+                    <Trash2 />
+                  </Button>
+                </EditGate>
               </li>
             ))}
           </ul>

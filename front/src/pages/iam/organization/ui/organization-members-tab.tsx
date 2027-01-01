@@ -18,6 +18,7 @@ import {
   type PickableEntity,
   type ViewMode,
 } from '@/components/kit'
+import { EditGate } from '@/components/edit-gate'
 import { isServiceAccount } from '@/utils'
 import { formatRelative } from '@/utils/format-date'
 import type { Schemas } from '@/api/api.client'
@@ -108,36 +109,38 @@ export default function OrganizationMembersTab({
   )
 
   const actions = ({ user }: OrganizationMemberRow) => (
-    <div className='flex items-center justify-end gap-1'>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant='ghost'
-            size='icon'
-            className='size-7 text-neutral-400 dark:text-neutral-500'
-            aria-label={t('detail.members.manage_roles_for', { name: memberDisplayName(user) })}
-            onClick={() => onManageRoles(user)}
-          >
-            <Shield />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>{t('detail.members.manage_roles')}</TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant='ghost'
-            size='icon'
-            className='size-7 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
-            aria-label={t('detail.members.remove_member', { name: memberDisplayName(user) })}
-            onClick={() => onRemove(user)}
-          >
-            <Trash2 />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>{t('detail.members.remove')}</TooltipContent>
-      </Tooltip>
-    </div>
+    <EditGate>
+      <div className='flex items-center justify-end gap-1'>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant='ghost'
+              size='icon'
+              className='size-7 text-neutral-400 dark:text-neutral-500'
+              aria-label={t('detail.members.manage_roles_for', { name: memberDisplayName(user) })}
+              onClick={() => onManageRoles(user)}
+            >
+              <Shield />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{t('detail.members.manage_roles')}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant='ghost'
+              size='icon'
+              className='size-7 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
+              aria-label={t('detail.members.remove_member', { name: memberDisplayName(user) })}
+              onClick={() => onRemove(user)}
+            >
+              <Trash2 />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{t('detail.members.remove')}</TooltipContent>
+        </Tooltip>
+      </div>
+    </EditGate>
   )
 
   const columns: Column<OrganizationMemberRow>[] = [
@@ -204,36 +207,38 @@ export default function OrganizationMembersTab({
 
   return (
     <>
-      <Section
-        title={t('detail.members.add.title')}
-        description={t('detail.members.add.description')}
-        contained={false}
-      >
-        <div className='space-y-2'>
-          <EntityPicker
-            items={pickerItems}
-            value={staged.map((item) => item.id)}
-            onChange={(next) => setStaged(pickerItems.filter((item) => next.includes(item.id)))}
-            onSearchChange={onSearchUsers}
-            loading={isSearchingUsers}
-            addLabel={t('detail.members.add.pick')}
-            searchPlaceholder={t('detail.members.add.search_placeholder')}
-            emptyHint={t('detail.members.add.empty_hint')}
-            exhaustedHint={t('detail.members.add.exhausted_hint')}
-          />
-          {staged.length > 0 && (
-            <Button
-              size='sm'
-              onClick={() => {
-                onAdd(staged.map((item) => item.id))
-                setStaged([])
-              }}
-            >
-              <UserPlus /> {t('detail.members.add.submit', { count: staged.length })}
-            </Button>
-          )}
-        </div>
-      </Section>
+      <EditGate>
+        <Section
+          title={t('detail.members.add.title')}
+          description={t('detail.members.add.description')}
+          contained={false}
+        >
+          <div className='space-y-2'>
+            <EntityPicker
+              items={pickerItems}
+              value={staged.map((item) => item.id)}
+              onChange={(next) => setStaged(pickerItems.filter((item) => next.includes(item.id)))}
+              onSearchChange={onSearchUsers}
+              loading={isSearchingUsers}
+              addLabel={t('detail.members.add.pick')}
+              searchPlaceholder={t('detail.members.add.search_placeholder')}
+              emptyHint={t('detail.members.add.empty_hint')}
+              exhaustedHint={t('detail.members.add.exhausted_hint')}
+            />
+            {staged.length > 0 && (
+              <Button
+                size='sm'
+                onClick={() => {
+                  onAdd(staged.map((item) => item.id))
+                  setStaged([])
+                }}
+              >
+                <UserPlus /> {t('detail.members.add.submit', { count: staged.length })}
+              </Button>
+            )}
+          </div>
+        </Section>
+      </EditGate>
 
       <Section
         title={t('detail.members.title', { total: pagination?.total ?? 0 })}

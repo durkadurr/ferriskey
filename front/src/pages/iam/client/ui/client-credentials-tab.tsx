@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '@/components/kit/button'
 import { FieldRow, Section } from '@/components/kit'
+import { EditGate } from '@/components/edit-gate'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -226,6 +227,7 @@ export default function ClientCredentialsTab({
     <>
       <Section title={t('credentials.title')} description={t('credentials.description')}>
         <FieldRow
+          displayOnly
           label={t('credentials.client_id.label')}
           description={t('credentials.client_id.description')}
         >
@@ -238,33 +240,36 @@ export default function ClientCredentialsTab({
         {showSecret && (
           <>
             <FieldRow
+              displayOnly
               label={t('credentials.secret.label')}
               description={t('credentials.secret.description')}
             >
               <div className='max-w-lg space-y-2'>
                 <div className='flex items-center gap-2'>
                   <Fingerprint value={secret ?? MASKED_SECRET} muted={!secret} />
-                  <Button
-                    type='button'
-                    variant='outline'
-                    size='sm'
-                    disabled={isFetching}
-                    aria-label={
-                      revealed
-                        ? t('credentials.secret.hide_label')
-                        : t('credentials.secret.reveal_label')
-                    }
-                    onClick={onToggleReveal}
-                  >
-                    {isFetching ? (
-                      <Loader2 className='size-4 animate-spin' />
-                    ) : revealed ? (
-                      <EyeOff className='size-4' />
-                    ) : (
-                      <Eye className='size-4' />
-                    )}
-                    {revealed ? t('credentials.secret.hide') : t('credentials.secret.reveal')}
-                  </Button>
+                  <EditGate>
+                    <Button
+                      type='button'
+                      variant='outline'
+                      size='sm'
+                      disabled={isFetching}
+                      aria-label={
+                        revealed
+                          ? t('credentials.secret.hide_label')
+                          : t('credentials.secret.reveal_label')
+                      }
+                      onClick={onToggleReveal}
+                    >
+                      {isFetching ? (
+                        <Loader2 className='size-4 animate-spin' />
+                      ) : revealed ? (
+                        <EyeOff className='size-4' />
+                      ) : (
+                        <Eye className='size-4' />
+                      )}
+                      {revealed ? t('credentials.secret.hide') : t('credentials.secret.reveal')}
+                    </Button>
+                  </EditGate>
                   <CopyButton value={secret ?? ''} disabled={!secret} />
                 </div>
 
@@ -287,40 +292,43 @@ export default function ClientCredentialsTab({
                   </p>
                 )}
                 {confidential && (
-                  <div className='flex items-center gap-3 pt-1'>
-                    <Dialog open={rotateOpen} onOpenChange={setRotateOpen}>
-                      <DialogTrigger asChild>
-                        <Button type='button' variant='outline' size='sm' disabled={rotating}>
-                          {rotating ? (
-                            <Loader2 className='size-4 animate-spin' />
-                          ) : (
-                            <RefreshCw className='size-4' />
-                          )}
-                          {t('credentials.rotate.action')}
-                        </Button>
-                      </DialogTrigger>
-                      <RotateDialogContent
-                        graceSecs={graceSecs}
-                        rotating={rotating}
-                        replacesPrevious={Boolean(previous)}
-                        onGraceChange={setGraceSecs}
-                        onCancel={() => setRotateOpen(false)}
-                        onConfirm={() => {
-                          setRotateOpen(false)
-                          onRotate(graceSecs)
-                        }}
-                      />
-                    </Dialog>
-                    <p className='text-xs text-neutral-400 dark:text-neutral-500'>
-                      {t('credentials.secret.rotation_hint')}
-                    </p>
-                  </div>
+                  <EditGate>
+                    <div className='flex items-center gap-3 pt-1'>
+                      <Dialog open={rotateOpen} onOpenChange={setRotateOpen}>
+                        <DialogTrigger asChild>
+                          <Button type='button' variant='outline' size='sm' disabled={rotating}>
+                            {rotating ? (
+                              <Loader2 className='size-4 animate-spin' />
+                            ) : (
+                              <RefreshCw className='size-4' />
+                            )}
+                            {t('credentials.rotate.action')}
+                          </Button>
+                        </DialogTrigger>
+                        <RotateDialogContent
+                          graceSecs={graceSecs}
+                          rotating={rotating}
+                          replacesPrevious={Boolean(previous)}
+                          onGraceChange={setGraceSecs}
+                          onCancel={() => setRotateOpen(false)}
+                          onConfirm={() => {
+                            setRotateOpen(false)
+                            onRotate(graceSecs)
+                          }}
+                        />
+                      </Dialog>
+                      <p className='text-xs text-neutral-400 dark:text-neutral-500'>
+                        {t('credentials.secret.rotation_hint')}
+                      </p>
+                    </div>
+                  </EditGate>
                 )}
               </div>
             </FieldRow>
 
             {previous && (
               <FieldRow
+                displayOnly
                 label={t('credentials.previous.label')}
                 description={t('credentials.previous.description')}
               >
@@ -328,47 +336,49 @@ export default function ClientCredentialsTab({
                   <div className='flex items-center gap-2'>
                     <Fingerprint value={previousSecret ?? MASKED_SECRET} muted={!previousSecret} />
                     <CopyButton value={previousSecret ?? ''} disabled={!previousSecret} />
-                    <AlertDialog open={revokeOpen} onOpenChange={setRevokeOpen}>
-                      <AlertDialogTrigger asChild>
-                        <Button
-                          type='button'
-                          variant='destructive'
-                          size='sm'
-                          disabled={revoking || rotating}
-                        >
-                          {revoking && <Loader2 className='size-4 animate-spin' />}
-                          {t('credentials.previous.revoke.action')}
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent className='sm:max-w-md'>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle className='text-base'>
-                            {t('credentials.previous.revoke.title')}
-                          </AlertDialogTitle>
-                          <AlertDialogDescription>
-                            {t('credentials.previous.revoke.description')}
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel asChild>
-                            <Button variant='ghost' size='sm'>
-                              {t('credentials.rotate.cancel')}
-                            </Button>
-                          </AlertDialogCancel>
+                    <EditGate>
+                      <AlertDialog open={revokeOpen} onOpenChange={setRevokeOpen}>
+                        <AlertDialogTrigger asChild>
                           <Button
+                            type='button'
                             variant='destructive'
                             size='sm'
                             disabled={revoking || rotating}
-                            onClick={() => {
-                              setRevokeOpen(false)
-                              onRevokePrevious()
-                            }}
                           >
-                            {t('credentials.previous.revoke.confirm')}
+                            {revoking && <Loader2 className='size-4 animate-spin' />}
+                            {t('credentials.previous.revoke.action')}
                           </Button>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent className='sm:max-w-md'>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle className='text-base'>
+                              {t('credentials.previous.revoke.title')}
+                            </AlertDialogTitle>
+                            <AlertDialogDescription>
+                              {t('credentials.previous.revoke.description')}
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel asChild>
+                              <Button variant='ghost' size='sm'>
+                                {t('credentials.rotate.cancel')}
+                              </Button>
+                            </AlertDialogCancel>
+                            <Button
+                              variant='destructive'
+                              size='sm'
+                              disabled={revoking || rotating}
+                              onClick={() => {
+                                setRevokeOpen(false)
+                                onRevokePrevious()
+                              }}
+                            >
+                              {t('credentials.previous.revoke.confirm')}
+                            </Button>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </EditGate>
                   </div>
                   <p className='text-xs text-neutral-500 dark:text-neutral-400'>
                     {t('credentials.previous.expires', {

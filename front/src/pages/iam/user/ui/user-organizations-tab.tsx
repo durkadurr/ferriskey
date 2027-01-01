@@ -3,6 +3,7 @@ import { Building2, Search, UserMinus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/kit/button'
 import { EntityPicker, IconTile, Pill, Section } from '@/components/kit'
+import { EditGate } from '@/components/edit-gate'
 import { tokens } from '@/styles/style-tokens'
 import type { Schemas } from '@/api/api.client'
 
@@ -114,15 +115,17 @@ export default function UserOrganizationsTab({
                   </p>
                 </div>
 
-                <Button
-                  variant='ghost'
-                  size='icon'
-                  aria-label={t('detail.organizations.list.remove', { name: organization.name })}
-                  onClick={() => onRemove(organization.id)}
-                  className='size-7 shrink-0 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
-                >
-                  <UserMinus />
-                </Button>
+                <EditGate>
+                  <Button
+                    variant='ghost'
+                    size='icon'
+                    aria-label={t('detail.organizations.list.remove', { name: organization.name })}
+                    onClick={() => onRemove(organization.id)}
+                    className='size-7 shrink-0 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
+                  >
+                    <UserMinus />
+                  </Button>
+                </EditGate>
               </li>
             ))}
           </ul>
@@ -135,40 +138,42 @@ export default function UserOrganizationsTab({
         )}
       </Section>
 
-      <Section
-        title={t('detail.organizations.assign.title')}
-        description={t('detail.organizations.assign.description')}
-        contained={false}
-      >
-        <div className='space-y-3'>
-          <EntityPicker
-            items={availableOrganizations.map((organization) => ({
-              id: organization.id,
-              label: organization.name,
-              sublabel: organization.alias,
-            }))}
-            value={selectedOrganizationIds}
-            onChange={onSelectedOrganizationIdsChange}
-            onSearchChange={onSearchOrganizations}
-            loading={isSearchingOrganizations}
-            addLabel={t('detail.organizations.assign.add')}
-            searchPlaceholder={t('detail.organizations.assign.search_placeholder')}
-            emptyHint={t('detail.organizations.assign.empty_hint')}
-            exhaustedHint={t('detail.organizations.assign.exhausted_hint')}
-          />
-          <Button
-            size='sm'
-            disabled={selectedOrganizationIds.length === 0}
-            onClick={onAssign}
-          >
-            {selectedOrganizationIds.length === 0
-              ? t('detail.organizations.assign.submit_empty')
-              : t('detail.organizations.assign.submit', {
-                  count: selectedOrganizationIds.length,
-                })}
-          </Button>
-        </div>
-      </Section>
+      <EditGate>
+        <Section
+          title={t('detail.organizations.assign.title')}
+          description={t('detail.organizations.assign.description')}
+          contained={false}
+        >
+          <div className='space-y-3'>
+            <EntityPicker
+              items={availableOrganizations.map((organization) => ({
+                id: organization.id,
+                label: organization.name,
+                sublabel: organization.alias,
+              }))}
+              value={selectedOrganizationIds}
+              onChange={onSelectedOrganizationIdsChange}
+              onSearchChange={onSearchOrganizations}
+              loading={isSearchingOrganizations}
+              addLabel={t('detail.organizations.assign.add')}
+              searchPlaceholder={t('detail.organizations.assign.search_placeholder')}
+              emptyHint={t('detail.organizations.assign.empty_hint')}
+              exhaustedHint={t('detail.organizations.assign.exhausted_hint')}
+            />
+            <Button
+              size='sm'
+              disabled={selectedOrganizationIds.length === 0}
+              onClick={onAssign}
+            >
+              {selectedOrganizationIds.length === 0
+                ? t('detail.organizations.assign.submit_empty')
+                : t('detail.organizations.assign.submit', {
+                    count: selectedOrganizationIds.length,
+                  })}
+            </Button>
+          </div>
+        </Section>
+      </EditGate>
     </>
   )
 }

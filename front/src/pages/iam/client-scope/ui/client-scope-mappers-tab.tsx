@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/kit/button'
 import { ConfirmDeleteAlert } from '@/components/confirm-delete-alert'
 import { MetricsBand, Pill, Section } from '@/components/kit'
+import { EditGate } from '@/components/edit-gate'
 import { cn } from '@/lib/utils'
 import { tokens } from '@/styles/style-tokens'
 import type { Schemas } from '@/api/api.client'
@@ -80,9 +81,11 @@ export default function ClientScopeMappersTab({
         title={t('detail.mappers.title')}
         description={t('detail.mappers.description')}
         action={
-          <Button size='sm' onClick={() => onPickerOpenChange(true)}>
-            <Plus /> {t('detail.mappers.add')}
-          </Button>
+          <EditGate>
+            <Button size='sm' onClick={() => onPickerOpenChange(true)}>
+              <Plus /> {t('detail.mappers.add')}
+            </Button>
+          </EditGate>
         }
         contained={mappers.length > 0}
       >
@@ -136,15 +139,17 @@ export default function ClientScopeMappersTab({
                   <Button variant='ghost' size='sm' className='text-xs' asChild>
                     <Link to={mapperHref(mapper)}>{t('detail.mappers.configure')}</Link>
                   </Button>
-                  <Button
-                    variant='ghost'
-                    size='icon'
-                    aria-label={t('detail.mappers.delete_mapper', { name: mapper.name })}
-                    onClick={() => setPendingDelete(mapper)}
-                    className='size-7 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
-                  >
-                    <Trash2 />
-                  </Button>
+                  <EditGate>
+                    <Button
+                      variant='ghost'
+                      size='icon'
+                      aria-label={t('detail.mappers.delete_mapper', { name: mapper.name })}
+                      onClick={() => setPendingDelete(mapper)}
+                      className='size-7 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
+                    >
+                      <Trash2 />
+                    </Button>
+                  </EditGate>
                 </li>
               )
             })}

@@ -5,6 +5,7 @@ import { Button } from '@/components/kit/button'
 import { ConfirmDeleteAlert } from '@/components/confirm-delete-alert'
 import { useConfirmDeleteAlert } from '@/hooks/use-confirm-delete-alert'
 import { IconTile, Section } from '@/components/kit'
+import { EditGate } from '@/components/edit-gate'
 import { cn } from '@/lib/utils'
 import { tokens } from '@/styles/style-tokens'
 import type { Schemas } from '@/api/api.client'
@@ -101,15 +102,17 @@ export default function ClientRolesTab({
                   {t('roles.permissions', { count: role.permissions.length })}
                 </span>
 
-                <Button
-                  variant='ghost'
-                  size='icon'
-                  aria-label={t('roles.delete.label', { name: role.name })}
-                  onClick={() => askDelete(role)}
-                  className='size-7 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
-                >
-                  <Trash2 />
-                </Button>
+                <EditGate>
+                  <Button
+                    variant='ghost'
+                    size='icon'
+                    aria-label={t('roles.delete.label', { name: role.name })}
+                    onClick={() => askDelete(role)}
+                    className='size-7 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
+                  >
+                    <Trash2 />
+                  </Button>
+                </EditGate>
               </li>
             ))}
           </ul>

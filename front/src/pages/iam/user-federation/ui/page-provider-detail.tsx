@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/kit/button'
 import SaveBar from '@/components/kit/save-bar'
 import { DetailHeader, IconTile, PageShell, PageTabs, Pill, StatusDot, type TabItem } from '@/components/kit'
+import { EditGate } from '@/components/edit-gate'
 import { cn } from '@/lib/utils'
 import { tokens } from '@/styles/style-tokens'
 import type { Schemas } from '@/api/api.client'
@@ -182,32 +183,34 @@ export default function PageProviderDetail({
           </>
         }
         meta={
-          <div className='flex shrink-0 flex-wrap gap-2'>
-            <Button
-              variant='outline'
-              onClick={onTestConnection}
-              disabled={!testable || isTesting || isSyncing}
-              title={testable ? undefined : t('detail.actions.test_unavailable')}
-            >
-              <Plug />
-              {isTesting ? t('detail.actions.testing') : t('detail.actions.test')}
-            </Button>
-            <Button
-              variant='outline'
-              onClick={onSyncUsers}
-              disabled={!testable || !provider.enabled || isTesting || isSyncing}
-              title={
-                !testable
-                  ? t('detail.actions.sync_unavailable')
-                  : !provider.enabled
-                    ? t('detail.actions.sync_disabled')
-                    : undefined
-              }
-            >
-              <RefreshCw className={cn(isSyncing && 'animate-spin')} />
-              {isSyncing ? t('detail.actions.syncing') : t('detail.actions.sync')}
-            </Button>
-          </div>
+          <EditGate>
+            <div className='flex shrink-0 flex-wrap gap-2'>
+              <Button
+                variant='outline'
+                onClick={onTestConnection}
+                disabled={!testable || isTesting || isSyncing}
+                title={testable ? undefined : t('detail.actions.test_unavailable')}
+              >
+                <Plug />
+                {isTesting ? t('detail.actions.testing') : t('detail.actions.test')}
+              </Button>
+              <Button
+                variant='outline'
+                onClick={onSyncUsers}
+                disabled={!testable || !provider.enabled || isTesting || isSyncing}
+                title={
+                  !testable
+                    ? t('detail.actions.sync_unavailable')
+                    : !provider.enabled
+                      ? t('detail.actions.sync_disabled')
+                      : undefined
+                }
+              >
+                <RefreshCw className={cn(isSyncing && 'animate-spin')} />
+                {isSyncing ? t('detail.actions.syncing') : t('detail.actions.sync')}
+              </Button>
+            </div>
+          </EditGate>
         }
       />
 

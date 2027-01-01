@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Input } from '@/components/ui/input'
 import { FieldRow, Section, SwitchField } from '@/components/kit'
 import { DangerZone } from '@/components/kit/danger-zone'
+import { EditFieldset } from '@/components/edit-gate'
+import { useUsersBase } from '@/hooks/use-section-base'
 import { cn } from '@/lib/utils'
 import type { Schemas } from '@/api/api.client'
 
@@ -54,6 +56,7 @@ export default function UserOverviewTab({
   onDelete,
 }: UserOverviewTabProps) {
   const { t } = useTranslation('user')
+  const usersBase = useUsersBase()
 
   const toggleAction = (action: RequiredAction) =>
     onRequiredActionsChange(
@@ -145,61 +148,64 @@ export default function UserOverviewTab({
         }
         contained={false}
       >
-        <div className='grid gap-2 sm:grid-cols-2'>
-          {REQUIRED_ACTIONS.map((action) => {
-            const on = requiredActions.includes(action)
-            return (
-              <button
-                key={action}
-                type='button'
-                role='switch'
-                aria-checked={on}
-                onClick={() => toggleAction(action)}
-                className={cn(
-                  'flex cursor-pointer flex-col gap-0.5 rounded-md border p-3 text-left transition-colors',
-                  'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-fk-primary/30',
-                  on
-                    ? 'border-fk-primary-border bg-fk-primary-soft'
-                    : 'border-fk-line bg-white hover:bg-neutral-50 dark:bg-fk-surface dark:hover:bg-fk-surface'
-                )}
-              >
-                <span className='flex items-center gap-2'>
-                  <span
-                    className={cn(
-                      'grid size-4 shrink-0 place-items-center rounded border transition-colors',
-                      on ? 'border-fk-primary bg-fk-primary text-white' : 'border-fk-line bg-white dark:bg-fk-surface'
-                    )}
-                  >
-                    {on && <Check className='size-2.5' strokeWidth={3} />}
-                  </span>
-                  <span
-                    className={cn(
-                      'text-xs font-medium',
-                      on ? 'text-fk-primary-text' : 'text-neutral-900 dark:text-neutral-100'
-                    )}
-                  >
-                    {t(`detail.overview.required_actions.options.${action}.label`)}
-                  </span>
-                  <span className='flex-1' />
-                  <span className='font-mono-ui text-[11px] text-neutral-400 dark:text-neutral-500'>
-                    {action}
-                  </span>
-                </span>
-                <span
+        <EditFieldset>
+          <div className='grid gap-2 sm:grid-cols-2'>
+            {REQUIRED_ACTIONS.map((action) => {
+              const on = requiredActions.includes(action)
+              return (
+                <button
+                  key={action}
+                  type='button'
+                  role='switch'
+                  aria-checked={on}
+                  onClick={() => toggleAction(action)}
                   className={cn(
-                    'pl-6 text-xs leading-relaxed',
-                    on ? 'text-fk-primary-text/80' : 'text-neutral-500 dark:text-neutral-400'
+                    'flex cursor-pointer flex-col gap-0.5 rounded-md border p-3 text-left transition-colors',
+                    'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-fk-primary/30',
+                    on
+                      ? 'border-fk-primary-border bg-fk-primary-soft'
+                      : 'border-fk-line bg-white hover:bg-neutral-50 dark:bg-fk-surface dark:hover:bg-fk-surface'
                   )}
                 >
-                  {t(`detail.overview.required_actions.options.${action}.hint`)}
-                </span>
-              </button>
-            )
-          })}
-        </div>
+                  <span className='flex items-center gap-2'>
+                    <span
+                      className={cn(
+                        'grid size-4 shrink-0 place-items-center rounded border transition-colors',
+                        on ? 'border-fk-primary bg-fk-primary text-white' : 'border-fk-line bg-white dark:bg-fk-surface'
+                      )}
+                    >
+                      {on && <Check className='size-2.5' strokeWidth={3} />}
+                    </span>
+                    <span
+                      className={cn(
+                        'text-xs font-medium',
+                        on ? 'text-fk-primary-text' : 'text-neutral-900 dark:text-neutral-100'
+                      )}
+                    >
+                      {t(`detail.overview.required_actions.options.${action}.label`)}
+                    </span>
+                    <span className='flex-1' />
+                    <span className='font-mono-ui text-[11px] text-neutral-400 dark:text-neutral-500'>
+                      {action}
+                    </span>
+                  </span>
+                  <span
+                    className={cn(
+                      'pl-6 text-xs leading-relaxed',
+                      on ? 'text-fk-primary-text/80' : 'text-neutral-500 dark:text-neutral-400'
+                    )}
+                  >
+                    {t(`detail.overview.required_actions.options.${action}.hint`)}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </EditFieldset>
       </Section>
 
       <DangerZone
+        to={`${usersBase}/${user.id}/delete`}
         resourceName={user.username}
         label={t('detail.overview.danger.label')}
         description={t('detail.overview.danger.description')}

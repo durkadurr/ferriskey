@@ -3,6 +3,7 @@ import { Search, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/kit/button'
 import { EntityPicker, MetricsBand, Pill, Section } from '@/components/kit'
+import { EditGate } from '@/components/edit-gate'
 import { tokens } from '@/styles/style-tokens'
 import type { Schemas } from '@/api/api.client'
 
@@ -140,15 +141,17 @@ export default function UserRoleMappingTab({
                     {roleSubtitle(role)}
                   </p>
                 </div>
-                <Button
-                  variant='ghost'
-                  size='icon'
-                  aria-label={t('detail.role_mapping.list.unassign', { name: role.name })}
-                  onClick={() => onUnassign(role.id)}
-                  className='size-7 shrink-0 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
-                >
-                  <Trash2 />
-                </Button>
+                <EditGate>
+                  <Button
+                    variant='ghost'
+                    size='icon'
+                    aria-label={t('detail.role_mapping.list.unassign', { name: role.name })}
+                    onClick={() => onUnassign(role.id)}
+                    className='size-7 shrink-0 text-neutral-400 dark:text-neutral-500 hover:text-fk-danger'
+                  >
+                    <Trash2 />
+                  </Button>
+                </EditGate>
               </li>
             ))}
           </ul>
@@ -161,36 +164,38 @@ export default function UserRoleMappingTab({
         )}
       </Section>
 
-      <Section
-        title={t('detail.role_mapping.assign.title')}
-        description={t('detail.role_mapping.assign.description')}
-        contained={false}
-      >
-        <div className='space-y-3'>
-          <EntityPicker
-            items={assignableRoles.map((role) => ({
-              id: role.id,
-              label: role.name,
-              sublabel: role.client?.client_id
-                ? t('detail.role_mapping.role.client_ref', { clientId: role.client.client_id })
-                : t('detail.role_mapping.role.realm'),
-            }))}
-            value={selectedRoleIds}
-            onChange={onSelectedRoleIdsChange}
-            onSearchChange={onSearchRoles}
-            loading={isSearchingRoles}
-            addLabel={t('detail.role_mapping.assign.add')}
-            searchPlaceholder={t('detail.role_mapping.assign.search_placeholder')}
-            emptyHint={t('detail.role_mapping.assign.empty_hint')}
-            exhaustedHint={t('detail.role_mapping.assign.exhausted_hint')}
-          />
-          <Button size='sm' disabled={selectedRoleIds.length === 0} onClick={onAssign}>
-            {selectedRoleIds.length === 0
-              ? t('detail.role_mapping.assign.submit_empty')
-              : t('detail.role_mapping.assign.submit', { count: selectedRoleIds.length })}
-          </Button>
-        </div>
-      </Section>
+      <EditGate>
+        <Section
+          title={t('detail.role_mapping.assign.title')}
+          description={t('detail.role_mapping.assign.description')}
+          contained={false}
+        >
+          <div className='space-y-3'>
+            <EntityPicker
+              items={assignableRoles.map((role) => ({
+                id: role.id,
+                label: role.name,
+                sublabel: role.client?.client_id
+                  ? t('detail.role_mapping.role.client_ref', { clientId: role.client.client_id })
+                  : t('detail.role_mapping.role.realm'),
+              }))}
+              value={selectedRoleIds}
+              onChange={onSelectedRoleIdsChange}
+              onSearchChange={onSearchRoles}
+              loading={isSearchingRoles}
+              addLabel={t('detail.role_mapping.assign.add')}
+              searchPlaceholder={t('detail.role_mapping.assign.search_placeholder')}
+              emptyHint={t('detail.role_mapping.assign.empty_hint')}
+              exhaustedHint={t('detail.role_mapping.assign.exhausted_hint')}
+            />
+            <Button size='sm' disabled={selectedRoleIds.length === 0} onClick={onAssign}>
+              {selectedRoleIds.length === 0
+                ? t('detail.role_mapping.assign.submit_empty')
+                : t('detail.role_mapping.assign.submit', { count: selectedRoleIds.length })}
+            </Button>
+          </div>
+        </Section>
+      </EditGate>
     </>
   )
 }
