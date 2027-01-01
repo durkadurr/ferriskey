@@ -1,0 +1,39 @@
+import { useCallback, useMemo } from 'react'
+import { useParams } from 'react-router'
+import { useGetUserPermissions } from '@/api/permission.api'
+import { consoleSections, subItemUrl } from '@/components/shell/ciam/nav-config'
+import { navSections } from '@/components/shell/iam/nav'
+import { canOpen } from '@/lib/page-access'
+import { ACCOUNT_URL, REALM_URL, type RouterParams } from '@/routes/router'
+import userStore from '@/store/user.store'
+
+/** What the signed-in user may open in the browsed realm. Nothing restricted opens until it is known. */
+export function usePageAccess() {
+  const { realm_name: realm = 'master' } = useParams<RouterParams>()
+  const userId = userStore((state) => state.user?.id)
+  const { data, isPending, isError } = useGetUserPermissions({ realm, userId })
+
+  const held = useMemo(() => new Set(data?.data), [data])
+  const can = useCallback((pathname: string) => canOpen(pathname, held), [held])
+
+  return { can, isPending, isError }
+}
+
+/** The first page of each panel the user may open, in navigation order. */
+export function useLandingPages() {
+  const { realm_name: realm = 'master' } = useParams<RouterParams>()
+  const { can } = usePageAccess()
+
+  const adminPages = navSections
+    .flatMap((section) => section.items)
+    .filter((item) => !item.disabled)
+    .map((item) => `${REALM_URL(realm)}/${item.to}`)
+  const consolePages = consoleSections
+    .flatMap((section) => section.subItems)
+    .map((item) => subItemUrl(realm, item))
+
+  return {
+    admin: adminPages.find(can) ?? ACCOUNT_URL(realm),
+    console: consolePages.find(can),
+  }
+}

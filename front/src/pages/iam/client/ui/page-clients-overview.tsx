@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/kit/button'
 import { CreatePickerDialog, ListingPage, Pill, Squircle, StatusDot } from '@/components/kit'
+import { CreateGate } from '@/components/create-gate'
 import type {
   CardSpec,
   Column,
@@ -250,9 +251,11 @@ export default function PageClientsOverview({
   }
 
   const createButton = (
-    <Button onClick={() => onPickerOpenChange(true)}>
-      <Plus /> {t('list.create')}
-    </Button>
+    <CreateGate>
+      <Button onClick={() => onPickerOpenChange(true)}>
+        <Plus /> {t('list.create')}
+      </Button>
+    </CreateGate>
   )
 
   return (

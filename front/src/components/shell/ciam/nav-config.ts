@@ -152,15 +152,16 @@ export const consoleSections: ConsoleSection[] = [
   },
 ]
 
-export const sectionUrl = (realm: string, section: ConsoleSection) =>
-  `${CONSOLE_URL(realm)}/${section.subItems[0].segment}`
-
 export const subItemUrl = (realm: string, item: ConsoleSubItem) =>
   `${CONSOLE_URL(realm)}/${item.segment}`
 
-export function findActiveSection(pathname: string, realm: string) {
+export function findActiveSection(
+  sections: readonly ConsoleSection[],
+  pathname: string,
+  realm: string
+) {
   const base = CONSOLE_URL(realm)
-  return consoleSections.find(
+  return sections.find(
     (s) => pathname === `${base}/${s.segment}` || pathname.startsWith(`${base}/${s.segment}/`)
   )
 }

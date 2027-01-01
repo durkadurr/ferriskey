@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/kit/button'
 import { ConfirmDeleteAlert } from '@/components/confirm-delete-alert'
 import { ListingPage, IconTile, Pill } from '@/components/kit'
+import { CreateGate } from '@/components/create-gate'
 import type {
   CardSpec,
   Column,
@@ -227,9 +228,11 @@ export default function PageClientScopesOverview({
   }
 
   const createButton = (
-    <Button onClick={onCreate}>
-      <Plus /> {t('list.create')}
-    </Button>
+    <CreateGate>
+      <Button onClick={onCreate}>
+        <Plus /> {t('list.create')}
+      </Button>
+    </CreateGate>
   )
 
   return (

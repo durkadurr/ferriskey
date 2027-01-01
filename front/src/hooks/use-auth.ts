@@ -11,6 +11,7 @@ import { realmFromIssuer } from '@/lib/session-realm'
 import { authRefreshController, refreshEndsSession } from './auth-refresh-controller'
 
 type JwtPayload = {
+  sub?: string
   exp?: number
   iss?: string
   azp?: string
@@ -37,6 +38,7 @@ function decodeJwt(token: string): JwtPayload | null {
     const claims = decodedPayload as Record<string, unknown>
 
     return {
+      sub: typeof claims.sub === 'string' ? claims.sub : undefined,
       exp: typeof claims.exp === 'number' ? claims.exp : undefined,
       iss: typeof claims.iss === 'string' ? claims.iss : undefined,
       azp: typeof claims.azp === 'string' ? claims.azp : undefined,
@@ -311,6 +313,7 @@ export function useAuth() {
     }
 
     const user: IUser = {
+      id: decoded.sub ?? '',
       avatar: decoded.avatar ?? '',
       preferred_username: decoded.preferred_username ?? '',
       email: decoded.email ?? '',

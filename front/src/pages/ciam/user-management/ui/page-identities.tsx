@@ -2,6 +2,7 @@ import { MailCheck, MailX, Plus, UserCog } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/kit/button'
 import { ListingPage, Pill, Squircle, StatusDot } from '@/components/kit'
+import { CreateGate } from '@/components/create-gate'
 import type {
   CardSpec,
   Column,
@@ -210,9 +211,11 @@ export default function PageIdentities({
   const pending = identities.filter((u) => pendingCount(u) > 0)
 
   const createButton = (
-    <Button onClick={onCreate}>
-      <Plus /> {t('identities.list.create')}
-    </Button>
+    <CreateGate>
+      <Button onClick={onCreate}>
+        <Plus /> {t('identities.list.create')}
+      </Button>
+    </CreateGate>
   )
 
   return (

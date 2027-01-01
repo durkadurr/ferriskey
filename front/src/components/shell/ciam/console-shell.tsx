@@ -1,11 +1,13 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronRight } from 'lucide-react'
-import { NavLink, Outlet, useLocation, useParams } from 'react-router-dom'
+import { NavLink, useLocation, useParams } from 'react-router-dom'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useLayoutTier } from '@/hooks/use-media-query'
 import type { RouterParams } from '@/routes/router'
 import { cn } from '@/lib/utils'
+import { usePageAccess } from '@/hooks/use-page-access'
+import { AccessOutlet } from '../access-outlet'
 import { TopBar } from '../top-bar'
 import {
   consoleItemKey,
@@ -13,7 +15,6 @@ import {
   consoleSections,
   findActiveSection,
   isSubItemActive,
-  sectionUrl,
   subItemUrl,
 } from './nav-config'
 import { CONSOLE_URL } from '@/routes/router'
@@ -81,7 +82,11 @@ export function ConsoleShell() {
     }
   }, [])
 
-  const section = findActiveSection(pathname, realm_name)
+  const { can } = usePageAccess()
+  const sections = consoleSections
+    .map((s) => ({ ...s, subItems: s.subItems.filter((item) => can(subItemUrl(realm_name, item))) }))
+    .filter((s) => s.subItems.length > 0)
+  const section = findActiveSection(sections, pathname, realm_name)
 
   const closeOnNavigate = (event: MouseEvent<HTMLDivElement>) => {
     if ((event.target as Element).closest('a')) setNavOpen(false)
@@ -107,12 +112,12 @@ export function ConsoleShell() {
         </TopBar>
 
         <nav className='flex h-9 shrink-0 items-stretch gap-1 overflow-x-auto scrollbar-none border-b border-fk-line px-3'>
-          {consoleSections.map((s) => {
+          {sections.map((s) => {
             const active = section?.key === s.key
             return (
               <NavLink
                 key={s.key}
-                to={sectionUrl(realm_name, s)}
+                to={subItemUrl(realm_name, s.subItems[0])}
                 className={cn(
                   'relative inline-flex shrink-0 items-center gap-1.5 px-2.5 text-[13px] transition-colors',
                   active
@@ -131,14 +136,14 @@ export function ConsoleShell() {
         </nav>
 
         <div className='flex min-h-0 flex-1 items-stretch'>
-          {tier === 'desktop' && section && section.subItems.length > 0 && (
+          {tier === 'desktop' && section && (
             <aside className='w-52 shrink-0 overflow-y-auto border-r border-fk-line p-2'>
               <SubItems section={section} realmName={realm_name} pathname={pathname} />
             </aside>
           )}
 
           <main className='min-w-0 flex-1 overflow-y-auto bg-fk-canvas'>
-            <Outlet />
+            <AccessOutlet />
           </main>
         </div>
 
@@ -147,7 +152,7 @@ export function ConsoleShell() {
             label={section ? t(consoleSectionKey(section.key)) : t('shell.navigation')}
           >
             <div className='p-2' onClick={closeOnNavigate}>
-              {section && section.subItems.length > 0 && (
+              {section && (
                 <SubItems section={section} realmName={realm_name} pathname={pathname} />
               )}
             </div>

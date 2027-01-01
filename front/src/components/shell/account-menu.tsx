@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/hooks/use-auth'
+import { useLandingPages } from '@/hooks/use-page-access'
 import type { RouterParams } from '@/routes/router'
 import { ACCOUNT_URL } from '@/routes/router'
 import { usePanel, useSwitchPanel } from './ciam/use-console-switch'
@@ -32,6 +33,7 @@ export function AccountMenu() {
   const { realm_name = 'master' } = useParams<RouterParams>()
   const panel = usePanel()
   const switchPanel = useSwitchPanel()
+  const landing = useLandingPages()
 
   if (!user) return null
 
@@ -84,14 +86,16 @@ export function AccountMenu() {
             {t('shell.account.panel_admin')}
             {panel === ADMIN_PANEL && <Check className='ml-auto size-4' />}
           </DropdownMenuItem>
-          <DropdownMenuItem
-            className='gap-2 px-1.5 py-1 text-[13px]'
-            onClick={() => switchPanel(CONSOLE_PANEL)}
-          >
-            <LayoutGrid className='size-4' />
-            {t('shell.account.panel_console')}
-            {panel === CONSOLE_PANEL && <Check className='ml-auto size-4' />}
-          </DropdownMenuItem>
+          {landing.console && (
+            <DropdownMenuItem
+              className='gap-2 px-1.5 py-1 text-[13px]'
+              onClick={() => switchPanel(CONSOLE_PANEL)}
+            >
+              <LayoutGrid className='size-4' />
+              {t('shell.account.panel_console')}
+              {panel === CONSOLE_PANEL && <Check className='ml-auto size-4' />}
+            </DropdownMenuItem>
+          )}
         </DropdownMenuGroup>
 
         <DropdownMenuSeparator />

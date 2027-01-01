@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useLocation } from 'react-router-dom'
+import { usePageAccess } from '@/hooks/use-page-access'
 import type { TabItem } from './Tabs'
 
 export function useRouteTabs<T extends readonly TabItem[]>(
@@ -7,6 +8,7 @@ export function useRouteTabs<T extends readonly TabItem[]>(
   tabs: T
 ): { value: string; tabs: TabItem[] } {
   const { pathname } = useLocation()
+  const { can } = usePageAccess()
 
   return useMemo(() => {
     const rest = pathname.startsWith(basePath)
@@ -17,7 +19,9 @@ export function useRouteTabs<T extends readonly TabItem[]>(
 
     return {
       value: match?.key ?? tabs[0].key,
-      tabs: tabs.map((t) => ({ ...t, href: `${basePath}/${t.key}` })),
+      tabs: tabs
+        .map((t) => ({ ...t, href: `${basePath}/${t.key}` }))
+        .filter((t) => can(t.href)),
     }
-  }, [pathname, basePath, tabs])
+  }, [pathname, basePath, tabs, can])
 }

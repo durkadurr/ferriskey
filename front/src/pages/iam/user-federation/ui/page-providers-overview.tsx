@@ -13,6 +13,7 @@ import {
   type PagedListing,
   type PaginationMetadata,
 } from '@/components/kit'
+import { CreateGate } from '@/components/create-gate'
 import type { Schemas } from '@/api/api.client'
 import { formatRelative } from '@/utils/format-date'
 import {
@@ -304,9 +305,11 @@ export default function PageProvidersOverview({
   const reviewNeverSynced = () => listing.setFilters({ synced: NO })
 
   const createButton = (
-    <Button onClick={() => onPickerOpenChange(true)}>
-      <Plus /> {t('list.create')}
-    </Button>
+    <CreateGate>
+      <Button onClick={() => onPickerOpenChange(true)}>
+        <Plus /> {t('list.create')}
+      </Button>
+    </CreateGate>
   )
 
   return (

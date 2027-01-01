@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/kit/button'
 import { CreatePickerDialog, IconTile, ListingPage, Pill, StatusDot } from '@/components/kit'
+import { CreateGate } from '@/components/create-gate'
 import type {
   CardSpec,
   ChartTone,
@@ -206,9 +207,11 @@ export default function PageApplicationsList({
     (missingCallback.total > missingCallback.names.length ? TRUNCATION_MARK : '')
 
   const createButton = (
-    <Button onClick={() => onPickerOpenChange(true)}>
-      <Plus /> {t('applications.list.create')}
-    </Button>
+    <CreateGate>
+      <Button onClick={() => onPickerOpenChange(true)}>
+        <Plus /> {t('applications.list.create')}
+      </Button>
+    </CreateGate>
   )
 
   return (

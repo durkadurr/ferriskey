@@ -71,8 +71,12 @@ export const useGetRoles = ({
   })
 }
 
-export const useRoleCount = ({ realm, filter }: BaseQuery & { filter?: RolesFilter }) => {
-  const { data, isLoading } = useGetRoles({ realm, query: { ...filter, limit: 1 } })
+export const useRoleCount = ({
+  realm,
+  filter,
+  enabled,
+}: BaseQuery & { filter?: RolesFilter; enabled?: boolean }) => {
+  const { data, isLoading } = useGetRoles({ realm, query: { ...filter, limit: 1 }, enabled })
   return { count: data?.metadata.total ?? 0, isLoading }
 }
 

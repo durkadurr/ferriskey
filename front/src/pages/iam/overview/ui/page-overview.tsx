@@ -49,6 +49,8 @@ export interface PageOverviewProps {
   eventsEmptyLabel: string
   eventsHref: string
   quickLinks: OverviewQuickLink[]
+  showEvents: boolean
+  showCapabilities: boolean
 }
 
 const alertTones = {
@@ -73,6 +75,8 @@ export default function PageOverview({
   eventsEmptyLabel,
   eventsHref,
   quickLinks,
+  showEvents,
+  showCapabilities,
 }: PageOverviewProps) {
   const { t } = useTranslation('overview')
 
@@ -142,139 +146,157 @@ export default function PageOverview({
 
         <MetricsBand metrics={metrics} />
 
-        <div className='grid gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'>
-          <Section
-            title={t('activity.title')}
-            description={t('activity.description', { days: activityWindowDays })}
-            contained={false}
-            action={
-              hasActivity ? (
-                <div className='flex items-center gap-3 text-[11px] text-neutral-500 dark:text-neutral-400'>
-                  <span className='inline-flex items-center gap-1'>
-                    <span className='size-1.5 rounded-full bg-fk-success' />
-                    <Trans
-                      i18nKey='overview:activity.logins'
-                      values={{ total: totalLogins }}
-                      components={{ num: <span className='tnum' /> }}
-                    />
-                  </span>
-                  <span className='inline-flex items-center gap-1'>
-                    <span className='size-1.5 rounded-full bg-fk-danger' />
-                    <Trans
-                      i18nKey='overview:activity.failures'
-                      values={{ total: totalFailures }}
-                      components={{ num: <span className='tnum' /> }}
-                    />
-                  </span>
-                </div>
-              ) : undefined
-            }
-          >
-            <div className={cn(tokens.surface.panel, 'px-2 py-2')}>
-              {hasActivity ? (
-                <OverviewActivityChart data={activity} />
-              ) : (
-                <div className='grid h-[168px] place-items-center px-6 text-center'>
-                  <p className='text-sm text-neutral-500 dark:text-neutral-400'>{activityEmptyLabel}</p>
-                </div>
-              )}
-            </div>
-          </Section>
+        <div
+          className={cn(
+            'grid gap-3',
+            showEvents && showCapabilities && 'xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'
+          )}
+        >
+          {showEvents && (
+            <Section
+              title={t('activity.title')}
+              description={t('activity.description', { days: activityWindowDays })}
+              contained={false}
+              action={
+                hasActivity ? (
+                  <div className='flex items-center gap-3 text-[11px] text-neutral-500 dark:text-neutral-400'>
+                    <span className='inline-flex items-center gap-1'>
+                      <span className='size-1.5 rounded-full bg-fk-success' />
+                      <Trans
+                        i18nKey='overview:activity.logins'
+                        values={{ total: totalLogins }}
+                        components={{ num: <span className='tnum' /> }}
+                      />
+                    </span>
+                    <span className='inline-flex items-center gap-1'>
+                      <span className='size-1.5 rounded-full bg-fk-danger' />
+                      <Trans
+                        i18nKey='overview:activity.failures'
+                        values={{ total: totalFailures }}
+                        components={{ num: <span className='tnum' /> }}
+                      />
+                    </span>
+                  </div>
+                ) : undefined
+              }
+            >
+              <div className={cn(tokens.surface.panel, 'px-2 py-2')}>
+                {hasActivity ? (
+                  <OverviewActivityChart data={activity} />
+                ) : (
+                  <div className='grid h-[168px] place-items-center px-6 text-center'>
+                    <p className='text-sm text-neutral-500 dark:text-neutral-400'>{activityEmptyLabel}</p>
+                  </div>
+                )}
+              </div>
+            </Section>
+          )}
 
-          <Section
-            title={t('capabilities.title')}
-            description={t('capabilities.description')}
-            action={
-              <span className='tnum text-[11px] text-neutral-400 dark:text-neutral-500'>
-                {t('capabilities.ratio', {
-                  enabled: enabledCapabilities,
-                  total: capabilities.length,
-                })}
-              </span>
-            }
-          >
-            {capabilities.map((capability) => (
-              <div key={capability.key} className='flex items-center gap-2 py-1.5 text-[13px]'>
-                <span
-                  className={cn(
-                    'grid size-3.5 shrink-0 place-items-center rounded-full',
-                    capability.enabled
-                      ? 'bg-fk-success-soft text-fk-success'
-                      : 'bg-neutral-100 dark:bg-fk-raised'
-                  )}
-                >
-                  {capability.enabled && <Check className='size-2' strokeWidth={3.5} />}
+          {showCapabilities && (
+            <Section
+              title={t('capabilities.title')}
+              description={t('capabilities.description')}
+              action={
+                <span className='tnum text-[11px] text-neutral-400 dark:text-neutral-500'>
+                  {t('capabilities.ratio', {
+                    enabled: enabledCapabilities,
+                    total: capabilities.length,
+                  })}
                 </span>
-                <span className='min-w-0 flex-1'>
+              }
+            >
+              {capabilities.map((capability) => (
+                <div key={capability.key} className='flex items-center gap-2 py-1.5 text-[13px]'>
                   <span
                     className={cn(
-                      'block truncate',
+                      'grid size-3.5 shrink-0 place-items-center rounded-full',
                       capability.enabled
-                        ? 'text-neutral-900 dark:text-neutral-100'
-                        : 'text-neutral-500 dark:text-neutral-400'
+                        ? 'bg-fk-success-soft text-fk-success'
+                        : 'bg-neutral-100 dark:bg-fk-raised'
                     )}
                   >
-                    {capability.label}
-                  </span>
-                  <span className='block truncate text-[11px] text-neutral-400 dark:text-neutral-500'>
-                    {capability.description}
-                  </span>
-                </span>
-                <span className='shrink-0 text-[11px] uppercase tracking-wide text-neutral-400 dark:text-neutral-500'>
-                  {capability.enabled
-                    ? t('capabilities.state.enabled')
-                    : t('capabilities.state.disabled')}
-                </span>
-              </div>
-            ))}
-          </Section>
-        </div>
-
-        <div className='grid gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'>
-          <Section
-            title={t('events.title')}
-            description={t('events.description')}
-            contained={false}
-            action={
-              <Link to={eventsHref} className='text-[11px] text-fk-primary-text hover:underline'>
-                {t('events.link')} {ACTION_ARROW}
-              </Link>
-            }
-          >
-            <OverviewEventLog events={events} emptyLabel={eventsEmptyLabel} />
-          </Section>
-
-          <Section
-            title={t('quick_links.title')}
-            description={t('quick_links.description')}
-            contained={false}
-          >
-            <div className='grid gap-2 sm:grid-cols-2 xl:grid-cols-1'>
-              {quickLinks.map((link) => (
-                <Link
-                  key={link.key}
-                  to={link.href}
-                  className={cn(
-                    tokens.surface.panel,
-                    'group flex items-center gap-3 px-3 py-2.5 transition-colors hover:border-fk-primary-border'
-                  )}
-                >
-                  <span className='grid size-8 shrink-0 place-items-center rounded-md bg-fk-primary-soft text-fk-primary-text'>
-                    <link.icon className='size-4' strokeWidth={1.75} />
+                    {capability.enabled && <Check className='size-2' strokeWidth={3.5} />}
                   </span>
                   <span className='min-w-0 flex-1'>
-                    <span className='block truncate text-[13px] font-medium text-neutral-900 dark:text-neutral-100'>
-                      {link.label}
+                    <span
+                      className={cn(
+                        'block truncate',
+                        capability.enabled
+                          ? 'text-neutral-900 dark:text-neutral-100'
+                          : 'text-neutral-500 dark:text-neutral-400'
+                      )}
+                    >
+                      {capability.label}
                     </span>
-                    <span className='block truncate text-[11px] text-neutral-500 dark:text-neutral-400'>
-                      {link.description}
+                    <span className='block truncate text-[11px] text-neutral-400 dark:text-neutral-500'>
+                      {capability.description}
                     </span>
                   </span>
-                  <ArrowRight className='size-3.5 shrink-0 text-neutral-300 dark:text-neutral-600 transition-transform group-hover:translate-x-0.5' />
-                </Link>
+                  <span className='shrink-0 text-[11px] uppercase tracking-wide text-neutral-400 dark:text-neutral-500'>
+                    {capability.enabled
+                      ? t('capabilities.state.enabled')
+                      : t('capabilities.state.disabled')}
+                  </span>
+                </div>
               ))}
-            </div>
-          </Section>
+            </Section>
+          )}
+        </div>
+
+        <div
+          className={cn(
+            'grid gap-3',
+            showEvents && quickLinks.length > 0 && 'xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'
+          )}
+        >
+          {showEvents && (
+            <Section
+              title={t('events.title')}
+              description={t('events.description')}
+              contained={false}
+              action={
+                <Link to={eventsHref} className='text-[11px] text-fk-primary-text hover:underline'>
+                  {t('events.link')} {ACTION_ARROW}
+                </Link>
+              }
+            >
+              <OverviewEventLog events={events} emptyLabel={eventsEmptyLabel} />
+            </Section>
+          )}
+
+          {quickLinks.length > 0 && (
+            <Section
+              title={t('quick_links.title')}
+              description={t('quick_links.description')}
+              contained={false}
+            >
+              <div className='grid gap-2 sm:grid-cols-2 xl:grid-cols-1'>
+                {quickLinks.map((link) => (
+                  <Link
+                    key={link.key}
+                    to={link.href}
+                    className={cn(
+                      tokens.surface.panel,
+                      'group flex items-center gap-3 px-3 py-2.5 transition-colors hover:border-fk-primary-border'
+                    )}
+                  >
+                    <span className='grid size-8 shrink-0 place-items-center rounded-md bg-fk-primary-soft text-fk-primary-text'>
+                      <link.icon className='size-4' strokeWidth={1.75} />
+                    </span>
+                    <span className='min-w-0 flex-1'>
+                      <span className='block truncate text-[13px] font-medium text-neutral-900 dark:text-neutral-100'>
+                        {link.label}
+                      </span>
+                      <span className='block truncate text-[11px] text-neutral-500 dark:text-neutral-400'>
+                        {link.description}
+                      </span>
+                    </span>
+                    <ArrowRight className='size-3.5 shrink-0 text-neutral-300 dark:text-neutral-600 transition-transform group-hover:translate-x-0.5' />
+                  </Link>
+                ))}
+              </div>
+            </Section>
+          )}
         </div>
       </div>
     </PageShell>

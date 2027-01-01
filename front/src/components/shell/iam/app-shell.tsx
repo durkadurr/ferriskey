@@ -1,12 +1,13 @@
 import { Suspense, useEffect, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Outlet, useLocation, useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { BasicSpinner } from '@/components/ui/spinner'
 import { PageLoadFailed } from '@/components/page-load-failed'
 import { RouteErrorBoundary } from '@/components/route-error-boundary'
 import { useLayoutTier } from '@/hooks/use-media-query'
 import type { RouterParams } from '@/routes/router'
+import { AccessOutlet } from '../access-outlet'
 import { TopBar } from '../top-bar'
 import { REALM_URL } from '@/routes/router'
 import { Sidebar } from './sidebar'
@@ -60,7 +61,7 @@ export function AppShell() {
                   </div>
                 }
               >
-                <Outlet />
+                <AccessOutlet />
               </Suspense>
             </RouteErrorBoundary>
           </main>

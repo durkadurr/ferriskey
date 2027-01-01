@@ -2,6 +2,7 @@ import { Bot, MailCheck, MailX, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/kit/button'
 import { IconTile, ListingPage, Pill, Squircle, StatusDot } from '@/components/kit'
+import { CreateGate } from '@/components/create-gate'
 import type {
   CardSpec,
   Column,
@@ -210,9 +211,11 @@ export default function PageUsersOverview({
     (unverified.total > unverified.names.length ? TRUNCATION_MARK : '')
 
   const createButton = (
-    <Button onClick={onCreate}>
-      <Plus /> {t('list.create')}
-    </Button>
+    <CreateGate>
+      <Button onClick={onCreate}>
+        <Plus /> {t('list.create')}
+      </Button>
+    </CreateGate>
   )
 
   return (

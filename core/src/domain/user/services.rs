@@ -958,15 +958,22 @@ where
             "insufficient permissions",
         )?;
 
-        let user = self
-            .user_repository
-            .get_by_id(input.user_id)
-            .await?
-            .in_realm(&scope)?;
+        // A master admin reads its own permissions on the realms it administers,
+        // where its account does not live. The policy still answers 404 for a
+        // realm the caller cannot access.
+        let user = match identity {
+            Identity::User(user) if user.id == input.user_id => user,
+            _ => self
+                .user_repository
+                .get_by_id(input.user_id)
+                .await?
+                .in_realm(&scope)?
+                .into_inner(),
+        };
 
         let permissions = self
             .policy
-            .get_permission_for_target_realm(user.get(), &realm)
+            .get_permission_for_target_realm(&user, &realm)
             .await?;
 
         Ok(permissions.into_iter().collect())
@@ -2639,5 +2646,64 @@ mod tests {
 
         assert_eq!(page.metadata().total, 1);
         assert_eq!(page.data()[0].id, expected_id);
+    }
+
+    #[tokio::test]
+    async fn a_master_user_reads_its_own_permissions_on_another_realm() {
+        let master = create_test_realm_with_name("master");
+        let tenant = create_test_realm_with_name("tenant");
+        let identity = create_test_user_identity_with_realm(&master);
+        let user_id = identity.id();
+
+        let mut builder = UserServiceTestBuilder::new()
+            .with_realm("tenant".to_string(), tenant)
+            .with_user_permissions(user_id, vec![create_admin_role(&master)])
+            .with_no_id_lookup();
+        Arc::get_mut(&mut builder.client_repo)
+            .unwrap()
+            .expect_get_by_client_id()
+            .times(1)
+            .return_once(|_, _| Box::pin(async move { Err(CoreError::NotFound) }));
+
+        let permissions = builder
+            .build()
+            .get_user_permissions(
+                identity,
+                GetUserPermissionsInput {
+                    realm_name: "tenant".to_string(),
+                    user_id,
+                },
+            )
+            .await
+            .expect("a caller may read its own permissions");
+
+        assert!(
+            permissions.is_empty(),
+            "a master role grants nothing on a tenant realm, got {permissions:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_tenant_user_reads_no_permissions_on_another_realm() {
+        let tenant = create_test_realm_with_name("tenant");
+        let identity = create_test_user_identity_with_realm(&tenant);
+        let user_id = identity.id();
+
+        let result = UserServiceTestBuilder::new()
+            .with_realm("other".to_string(), create_test_realm_with_name("other"))
+            .build()
+            .get_user_permissions(
+                identity,
+                GetUserPermissionsInput {
+                    realm_name: "other".to_string(),
+                    user_id,
+                },
+            )
+            .await;
+
+        assert!(
+            matches!(result, Err(CoreError::NotFound)),
+            "got {result:?}"
+        );
     }
 }

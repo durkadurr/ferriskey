@@ -63,8 +63,12 @@ export const useGetClients = ({
   })
 }
 
-export const useClientCount = ({ realm, filter }: BaseQuery & { filter?: ClientsFilter }) => {
-  const { data, isLoading } = useGetClients({ realm, query: { ...filter, limit: 1 } })
+export const useClientCount = ({
+  realm,
+  filter,
+  enabled,
+}: BaseQuery & { filter?: ClientsFilter; enabled?: boolean }) => {
+  const { data, isLoading } = useGetClients({ realm, query: { ...filter, limit: 1 }, enabled })
   return { count: data?.metadata.total ?? 0, isLoading }
 }
 

@@ -4,6 +4,8 @@ import { Plus, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/kit/button'
 import { PageShell, PageTabs, type TabItem } from '@/components/kit'
+import { CreateGate } from '@/components/create-gate'
+import { useEmailTemplatesBase } from '@/hooks/use-section-base'
 import { cn } from '@/lib/utils'
 import { tokens } from '@/styles/style-tokens'
 import { EMAIL_TEMPLATE_NAMESPACE } from '../email-types'
@@ -20,6 +22,7 @@ export interface PageEmailsProps {
 
 export default function PageEmails({ tab, tabs, onCreate, onImport, children }: PageEmailsProps) {
   const { t } = useTranslation(EMAIL_TEMPLATE_NAMESPACE)
+  const emailTemplatesBase = useEmailTemplatesBase()
   const importInput = useRef<HTMLInputElement>(null)
 
   return (
@@ -32,25 +35,27 @@ export default function PageEmails({ tab, tabs, onCreate, onImport, children }: 
           </p>
         </div>
         {tab === 'templates' && (
-          <div className='flex shrink-0 gap-2'>
-            <Button variant='outline' onClick={() => importInput.current?.click()}>
-              <Upload /> {t('page.import')}
-            </Button>
-            <input
-              ref={importInput}
-              type='file'
-              accept={IMPORT_ACCEPT}
-              className='hidden'
-              onChange={(event) => {
-                const file = event.target.files?.[0]
-                if (file) onImport(file)
-                event.target.value = ''
-              }}
-            />
-            <Button onClick={onCreate}>
-              <Plus /> {t('page.create')}
-            </Button>
-          </div>
+          <CreateGate to={`${emailTemplatesBase}/create`}>
+            <div className='flex shrink-0 gap-2'>
+              <Button variant='outline' onClick={() => importInput.current?.click()}>
+                <Upload /> {t('page.import')}
+              </Button>
+              <input
+                ref={importInput}
+                type='file'
+                accept={IMPORT_ACCEPT}
+                className='hidden'
+                onChange={(event) => {
+                  const file = event.target.files?.[0]
+                  if (file) onImport(file)
+                  event.target.value = ''
+                }}
+              />
+              <Button onClick={onCreate}>
+                <Plus /> {t('page.create')}
+              </Button>
+            </div>
+          </CreateGate>
         )}
       </div>
 

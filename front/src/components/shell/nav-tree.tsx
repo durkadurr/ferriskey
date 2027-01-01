@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { NavLink, useLocation } from 'react-router-dom'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { usePageAccess } from '@/hooks/use-page-access'
 import { cn } from '@/lib/utils'
 import { navSections, navSectionKey, navSegmentKey, type NavItem } from './iam/nav'
 
@@ -85,6 +86,13 @@ function SidebarLink({
 
 export function NavTree({ base, collapsed }: { base: string; collapsed: boolean }) {
   const { t } = useTranslation()
+  const { can } = usePageAccess()
+  const sections = navSections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => can(`${base}/${item.to}`)),
+    }))
+    .filter((section) => section.items.length > 0)
 
   return (
     <nav
@@ -93,7 +101,7 @@ export function NavTree({ base, collapsed }: { base: string; collapsed: boolean 
         collapsed ? 'px-1.5' : 'px-2',
       )}
     >
-      {navSections.map((section, i) => (
+      {sections.map((section, i) => (
         <div key={section.key} className={cn('space-y-0.5', i > 0 && 'mt-5')}>
           {!collapsed && (
             <p className='px-2 pb-1 text-[11px] font-medium text-neutral-400 dark:text-neutral-500'>

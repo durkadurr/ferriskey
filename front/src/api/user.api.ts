@@ -50,8 +50,12 @@ export const useGetUsers = ({
   })
 }
 
-export const useUserCount = ({ realm, filter }: BaseQuery & { filter?: UsersFilter }) => {
-  const { data, isLoading } = useGetUsers({ realm, query: { ...filter, limit: 1 } })
+export const useUserCount = ({
+  realm,
+  filter,
+  enabled,
+}: BaseQuery & { filter?: UsersFilter; enabled?: boolean }) => {
+  const { data, isLoading } = useGetUsers({ realm, query: { ...filter, limit: 1 }, enabled })
   return { count: data?.metadata.total ?? 0, isLoading }
 }
 

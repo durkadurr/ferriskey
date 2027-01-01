@@ -8,6 +8,7 @@ import { useUserCount, useUsersByIds } from '@/api/user.api'
 import { useRoleCount } from '@/api/role.api'
 import { useGetDailyActivityStats, useGetFlows, useGetStats } from '@/api/compass.api'
 import { useGetRealm } from '@/api/realm.api'
+import { usePageAccess } from '@/hooks/use-page-access'
 import type { RouterParams } from '@/routes/router'
 import userStore from '@/store/user.store'
 import type { Metric } from '@/components/kit'
@@ -41,22 +42,56 @@ export default function PageOverviewFeature() {
   const { t } = useTranslation('overview')
   const realm = realm_name ?? 'master'
   const currentUser = userStore((s) => s.user)
+  const { can } = usePageAccess()
+  const canClients = can(CLIENTS_URL(realm))
+  const canUsers = can(USERS_URL(realm))
+  const canRoles = can(ROLES_URL(realm))
+  const canEvents = can(COMPASS_URL(realm))
+  const canRealm = can(REALM_SETTINGS_URL(realm))
 
-  const { data: realmResponse, isLoading: isLoadingRealm } = useGetRealm({ realm })
-  const { count: clientTotal, isLoading: isLoadingClients } = useClientCount({ realm })
-  const { count: activeClients } = useClientCount({ realm, filter: { enabled: true } })
+  const { data: realmResponse, isLoading: isLoadingRealm } = useGetRealm({
+    realm: canRealm ? realm : undefined,
+  })
+  const { count: clientTotal, isLoading: isLoadingClients } = useClientCount({
+    realm,
+    enabled: canClients,
+  })
+  const { count: activeClients } = useClientCount({
+    realm,
+    filter: { enabled: true },
+    enabled: canClients,
+  })
   const { data: disabledResponse } = useGetClients({
     realm,
     query: { enabled: false, limit: DISABLED_PREVIEW },
+    enabled: canClients,
   })
-  const { count: userTotal, isLoading: isLoadingUsers } = useUserCount({ realm })
-  const { count: verifiedUsers } = useUserCount({ realm, filter: { email_verified: true } })
-  const { count: unverifiedUsers } = useUserCount({ realm, filter: { email_verified: false } })
-  const { count: roleTotal, isLoading: isLoadingRoles } = useRoleCount({ realm })
-  const { data: statsResponse, isLoading: isLoadingStats } = useGetStats({ realm })
+  const { count: userTotal, isLoading: isLoadingUsers } = useUserCount({
+    realm,
+    enabled: canUsers,
+  })
+  const { count: verifiedUsers } = useUserCount({
+    realm,
+    filter: { email_verified: true },
+    enabled: canUsers,
+  })
+  const { count: unverifiedUsers } = useUserCount({
+    realm,
+    filter: { email_verified: false },
+    enabled: canUsers,
+  })
+  const { count: roleTotal, isLoading: isLoadingRoles } = useRoleCount({
+    realm,
+    enabled: canRoles,
+  })
+  const { data: statsResponse, isLoading: isLoadingStats } = useGetStats({
+    realm: canEvents ? realm : undefined,
+  })
 
   const settings = realmResponse?.settings ?? null
-  const compassRealm = settings?.compass_enabled ? realm : undefined
+  // Without access to the realm settings, Compass answers for itself.
+  const compassEnabled = settings?.compass_enabled ?? !canRealm
+  const compassRealm = canEvents && compassEnabled ? realm : undefined
 
   const { data: activityResponse } = useGetDailyActivityStats({ realm: compassRealm })
   const { data: flowsResponse } = useGetFlows({
@@ -92,8 +127,8 @@ export default function PageOverviewFeature() {
   const successFlows = flowStats?.success_count ?? 0
   const failedFlows = flowStats?.failure_count ?? 0
 
-  const metrics: Metric[] = [
-    {
+  const allMetrics: (Metric | false)[] = [
+    canUsers && {
       key: 'users',
       label: t('metrics.users.label'),
       value: userTotal,
@@ -104,7 +139,7 @@ export default function PageOverviewFeature() {
       series: [userTotal, userTotal],
       tone: 'success',
     },
-    {
+    canClients && {
       key: 'clients',
       label: t('metrics.clients.label'),
       value: clientTotal,
@@ -115,7 +150,7 @@ export default function PageOverviewFeature() {
       series: [clientTotal, clientTotal],
       tone: 'info',
     },
-    {
+    canRoles && {
       key: 'roles',
       label: t('metrics.roles.label'),
       value: roleTotal,
@@ -123,7 +158,7 @@ export default function PageOverviewFeature() {
       series: [roleTotal, roleTotal],
       tone: 'violet',
     },
-    {
+    canEvents && {
       key: 'flows',
       label: t('metrics.flows.label'),
       value: totalFlows,
@@ -135,6 +170,7 @@ export default function PageOverviewFeature() {
       tone: 'amber',
     },
   ]
+  const metrics = allMetrics.filter((metric) => metric !== false)
 
   const alerts: OverviewAlert[] = []
 
@@ -286,14 +322,16 @@ export default function PageOverviewFeature() {
       activity={activity}
       activityWindowDays={WINDOW_DAYS}
       activityEmptyLabel={
-        settings?.compass_enabled ? t('activity.empty') : t('activity.empty_compass_off')
+        compassEnabled ? t('activity.empty') : t('activity.empty_compass_off')
       }
       events={events}
       eventsEmptyLabel={
-        settings?.compass_enabled ? t('events.empty') : t('events.empty_compass_off')
+        compassEnabled ? t('events.empty') : t('events.empty_compass_off')
       }
       eventsHref={COMPASS_URL(realm)}
-      quickLinks={quickLinks}
+      quickLinks={quickLinks.filter((link) => can(link.href))}
+      showEvents={canEvents}
+      showCapabilities={canRealm}
     />
   )
 }

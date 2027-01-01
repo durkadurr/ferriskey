@@ -18,6 +18,8 @@ import {
   type PaginationMetadata,
   type ViewMode,
 } from '@/components/kit'
+import { CreateGate } from '@/components/create-gate'
+import { useEmailTemplatesBase } from '@/hooks/use-section-base'
 import { tokens } from '@/styles/style-tokens'
 import type { Schemas } from '@/api/api.client'
 import { emailTemplateRelationSources } from '@/api/email-template.relation'
@@ -87,10 +89,13 @@ export default function TemplatesTab({
 
   const narrowed = Object.values(listing.state.filters).some(Boolean)
 
+  const emailTemplatesBase = useEmailTemplatesBase()
   const createButton = (
-    <Button size='sm' onClick={onCreate}>
-      <Plus /> {t('list.empty.create')}
-    </Button>
+    <CreateGate to={`${emailTemplatesBase}/create`}>
+      <Button size='sm' onClick={onCreate}>
+        <Plus /> {t('list.empty.create')}
+      </Button>
+    </CreateGate>
   )
 
   const templateIcon = (template: EmailTemplate) => {

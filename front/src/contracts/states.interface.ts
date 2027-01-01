@@ -10,6 +10,7 @@ export interface OrganizationClaim {
 }
 
 export interface IUser {
+  id: string
   avatar: string
   preferred_username: string
   email: string

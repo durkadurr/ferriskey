@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/kit/button'
 import { ConfirmDeleteAlert } from '@/components/confirm-delete-alert'
 import { ListingPage, Pill, StatusDot } from '@/components/kit'
+import { CreateGate } from '@/components/create-gate'
 import type {
   CardSpec,
   Column,
@@ -264,9 +265,11 @@ export default function PageProvidersOverview({
     listing.setFilters({ health })
 
   const addButton = (
-    <Button onClick={onCreate}>
-      <Plus /> {t('list.add')}
-    </Button>
+    <CreateGate>
+      <Button onClick={onCreate}>
+        <Plus /> {t('list.add')}
+      </Button>
+    </CreateGate>
   )
 
   return (
