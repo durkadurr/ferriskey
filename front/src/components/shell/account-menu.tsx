@@ -16,10 +16,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { useGetOwnProfile } from '@/api/user.api'
 import { useAuth } from '@/hooks/use-auth'
 import { useLandingPages } from '@/hooks/use-page-access'
 import type { RouterParams } from '@/routes/router'
 import { ACCOUNT_URL } from '@/routes/router'
+import { authStore } from '@/store/auth.store'
 import { usePanel, useSwitchPanel } from './ciam/use-console-switch'
 import { getInitials } from './initials'
 
@@ -31,11 +33,17 @@ export function AccountMenu() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const { realm_name = 'master' } = useParams<RouterParams>()
+  const sessionRealm = authStore((state) => state.sessionRealm) ?? realm_name
+  const { data: profile } = useGetOwnProfile({ realm: sessionRealm })
   const panel = usePanel()
   const switchPanel = useSwitchPanel()
   const landing = useLandingPages()
 
   if (!user) return null
+
+  // The token names the user only when the console client has the `profile` and `email` scopes.
+  const username = profile?.data.username ?? user.preferred_username
+  const email = profile?.data.email ?? user.email
 
   return (
     <DropdownMenu>
@@ -45,20 +53,20 @@ export function AccountMenu() {
           aria-label={t('shell.account.trigger')}
           className='grid size-8 cursor-pointer place-items-center rounded-md bg-fk-brand text-xs font-semibold text-white'
         >
-          {getInitials(user.preferred_username)}
+          {getInitials(username)}
         </button>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align='end' sideOffset={6} className='w-56 p-1'>
         <DropdownMenuLabel className='flex items-center gap-2 px-1.5 py-1.5 font-normal'>
           <span className='grid size-8 shrink-0 place-items-center rounded-md bg-fk-brand text-xs font-semibold text-white'>
-            {getInitials(user.preferred_username)}
+            {getInitials(username)}
           </span>
           <span className='grid min-w-0 flex-1'>
             <span className='truncate text-[13px] font-medium text-neutral-900 dark:text-neutral-100'>
-              {user.preferred_username}
+              {username}
             </span>
-            <span className='truncate text-[11px] text-neutral-500 dark:text-neutral-400'>{user.email}</span>
+            <span className='truncate text-[11px] text-neutral-500 dark:text-neutral-400'>{email}</span>
           </span>
         </DropdownMenuLabel>
 
