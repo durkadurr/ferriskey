@@ -1,5 +1,6 @@
 export const PKCE_CONFIG_KEY = 'use_pkce'
 export const EMAIL_VERIFIED_CLAIM_CONFIG_KEY = 'email_verified_claim'
+export const HOSTED_DOMAIN_CONFIG_KEY = 'hosted_domain'
 
 export const FORM_CONFIG_KEYS = [
   'client_id',
@@ -10,6 +11,7 @@ export const FORM_CONFIG_KEYS = [
   'scopes',
   PKCE_CONFIG_KEY,
   EMAIL_VERIFIED_CLAIM_CONFIG_KEY,
+  HOSTED_DOMAIN_CONFIG_KEY,
 ] as const
 
 export type ProviderDraft = {
@@ -23,6 +25,7 @@ export type ProviderDraft = {
   scopes: string[]
   usePkce: boolean
   emailVerifiedClaim: string
+  hostedDomain: string
 }
 
 export type ProviderUpdateBody = {
@@ -36,11 +39,17 @@ export type ProviderUpdateBody = {
   scopes?: string
   use_pkce?: boolean
   email_verified_claim?: string
+  hosted_domain?: string
 }
 
 export type ProviderDraftErrors = Partial<
   Record<
-    'clientId' | 'authorizationUrl' | 'tokenUrl' | 'userinfoUrl' | 'emailVerifiedClaim',
+    | 'clientId'
+    | 'authorizationUrl'
+    | 'tokenUrl'
+    | 'userinfoUrl'
+    | 'emailVerifiedClaim'
+    | 'hostedDomain',
     string
   >
 >
@@ -76,6 +85,7 @@ export const storedProviderDraft = (provider: {
   scopes: configString(provider.config, 'scopes').split(/\s+/).filter(Boolean),
   usePkce: storedUsePkce(provider.config),
   emailVerifiedClaim: configString(provider.config, EMAIL_VERIFIED_CLAIM_CONFIG_KEY),
+  hostedDomain: configString(provider.config, HOSTED_DOMAIN_CONFIG_KEY),
 })
 
 const isUrl = (value: string): boolean => {
@@ -86,6 +96,12 @@ const isUrl = (value: string): boolean => {
     return false
   }
 }
+
+const DOMAIN_PATTERN =
+  /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i
+
+export const isValidHostedDomain = (value: string): boolean =>
+  value.trim() === '' || DOMAIN_PATTERN.test(value.trim())
 
 const MAX_EMAIL_VERIFIED_CLAIM_BYTES = 255
 const utf8Bytes = (value: string): number => new TextEncoder().encode(value).length
@@ -111,6 +127,10 @@ export const validateProviderDraft = (draft: ProviderDraft): ProviderDraftErrors
     }
   }
 
+  if (!isValidHostedDomain(draft.hostedDomain)) {
+    errors.hostedDomain = 'validation.hosted_domain_invalid'
+  }
+
   return errors
 }
 
@@ -127,7 +147,8 @@ export const countProviderChanges = (draft: ProviderDraft, stored: ProviderDraft
   (draft.userinfoUrl !== stored.userinfoUrl ? 1 : 0) +
   (sameScopes(draft.scopes, stored.scopes) ? 0 : 1) +
   (draft.usePkce !== stored.usePkce ? 1 : 0) +
-  (draft.emailVerifiedClaim !== stored.emailVerifiedClaim ? 1 : 0)
+  (draft.emailVerifiedClaim !== stored.emailVerifiedClaim ? 1 : 0) +
+  (draft.hostedDomain !== stored.hostedDomain ? 1 : 0)
 
 export const buildProviderUpdateBody = (
   draft: ProviderDraft,
@@ -150,6 +171,7 @@ export const buildProviderUpdateBody = (
   if (draft.emailVerifiedClaim !== stored.emailVerifiedClaim) {
     body.email_verified_claim = draft.emailVerifiedClaim
   }
+  if (draft.hostedDomain !== stored.hostedDomain) body.hosted_domain = draft.hostedDomain.trim()
 
   return body
 }

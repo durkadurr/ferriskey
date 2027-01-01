@@ -432,6 +432,37 @@ impl Harness {
         claims: Value,
         userinfo: Value,
     ) -> TestResponse {
+        let callback = self
+            .attempt_login(server, alias, client_id, subject, claims, userinfo)
+            .await;
+        assert_eq!(
+            callback.status_code(),
+            302,
+            "broker callback: {}",
+            callback.text()
+        );
+        assert!(
+            callback
+                .headers()
+                .get("location")
+                .and_then(|value| value.to_str().ok())
+                .is_some_and(
+                    |location| location.starts_with(CALLBACK) && location.contains("code=")
+                ),
+            "the login did not end with an authorization code"
+        );
+        callback
+    }
+
+    async fn attempt_login(
+        &self,
+        server: &TestServer,
+        alias: &str,
+        client_id: &str,
+        subject: &str,
+        claims: Value,
+        userinfo: Value,
+    ) -> TestResponse {
         let started = server
             .get(&self.path(&format!("/broker/{alias}/login")))
             .add_query_param("client_id", client_id)
@@ -466,29 +497,35 @@ impl Harness {
             .expect("broker state in Location");
 
         let code = self.idp.offer(subject, claims, userinfo);
-        let callback = server
+        server
             .get(&self.path(&format!("/broker/{alias}/endpoint")))
             .add_query_param("code", &code)
             .add_query_param("state", &broker_state)
             .add_cookie(started.cookie("FERRISKEY_BROKER"))
+            .await
+    }
+
+    async fn set_hosted_domain(&self, server: &TestServer, alias: &str, domain: Value) {
+        let token = self.admin_token(server).await;
+        let response = server
+            .put(&self.path(&format!("/identity-providers/{alias}")))
+            .authorization_bearer(&token)
+            .json(&json!({ "hosted_domain": domain }))
             .await;
-        assert_eq!(
-            callback.status_code(),
-            302,
-            "broker callback: {}",
-            callback.text()
-        );
         assert!(
-            callback
-                .headers()
-                .get("location")
-                .and_then(|value| value.to_str().ok())
-                .is_some_and(
-                    |location| location.starts_with(CALLBACK) && location.contains("code=")
-                ),
-            "the login did not end with an authorization code"
+            response.status_code().is_success(),
+            "set hosted domain: {}",
+            response.text()
         );
-        callback
+    }
+
+    async fn users_with_email(&self, email: &str) -> i64 {
+        sqlx::query_scalar("SELECT COUNT(*) FROM users WHERE realm_id = $1 AND email = $2")
+            .bind(self.realm_id)
+            .bind(email)
+            .fetch_one(&self.pool)
+            .await
+            .expect("count users")
     }
 
     async fn user_of(&self, provider_id: Uuid, subject: &str) -> Uuid {
@@ -753,5 +790,69 @@ fn a_claim_present_only_in_userinfo_drives_a_claim_to_role_mapper() {
 
         let user = h.user_of(provider_id, "sub-6").await;
         assert!(h.holds_role(user, role).await);
+    });
+}
+
+#[test]
+#[ignore = "requires PostgreSQL — run with: cargo test -p ferriskey-api --test idp_mapper_broker_test -- --ignored"]
+fn an_account_outside_the_hosted_domain_is_refused_and_leaves_no_user() {
+    let h = harness();
+    rt().block_on(async {
+        let server = h.server();
+        let (alias, _) = h.provider(&server).await;
+        let client = h.public_client().await;
+        h.set_hosted_domain(&server, &alias, json!("Example.com"))
+            .await;
+
+        for (subject, hd) in [
+            ("hd-other", json!({"hd": "other.com"})),
+            ("hd-missing", json!({})),
+        ] {
+            let email = format!("{subject}@example.com");
+            let mut claims = hd;
+            claims["email"] = json!(email);
+            claims["email_verified"] = json!(true);
+
+            let refused = h
+                .attempt_login(&server, &alias, &client, subject, claims, json!({}))
+                .await;
+
+            assert_eq!(refused.status_code(), 403, "{subject}: {}", refused.text());
+            assert!(refused.maybe_header("set-cookie").is_none());
+            assert_eq!(h.users_with_email(&email).await, 0);
+        }
+
+        h.login(
+            &server,
+            &alias,
+            &client,
+            "hd-member",
+            json!({"hd": "example.com"}),
+        )
+        .await;
+    });
+}
+
+#[test]
+#[ignore = "requires PostgreSQL — run with: cargo test -p ferriskey-api --test idp_mapper_broker_test -- --ignored"]
+fn an_already_linked_account_is_refused_once_a_hosted_domain_is_set() {
+    let h = harness();
+    rt().block_on(async {
+        let server = h.server();
+        let (alias, _) = h.provider(&server).await;
+        let client = h.public_client().await;
+        h.login(&server, &alias, &client, "hd-linked", json!({}))
+            .await;
+
+        h.set_hosted_domain(&server, &alias, json!("example.com"))
+            .await;
+        let refused = h
+            .attempt_login(&server, &alias, &client, "hd-linked", json!({}), json!({}))
+            .await;
+        assert_eq!(refused.status_code(), 403, "{}", refused.text());
+
+        h.set_hosted_domain(&server, &alias, Value::Null).await;
+        h.login(&server, &alias, &client, "hd-linked", json!({}))
+            .await;
     });
 }

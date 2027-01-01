@@ -71,6 +71,7 @@ pub async fn update_identity_provider(
                     scopes: payload.scopes,
                     use_pkce: payload.use_pkce,
                     email_verified_claim: payload.email_verified_claim,
+                    hosted_domain: payload.hosted_domain,
                 },
             },
         )

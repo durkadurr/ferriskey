@@ -189,6 +189,9 @@ create:
     label: URL Userinfo
     description_oidc: 'Facultative avec OIDC : les claims peuvent provenir du jeton d''ID.'
     description_oauth2: Là où le profil de l'utilisateur est lu une fois le jeton émis.
+  hosted_domain:
+    label: Domaine hébergé
+    description: Seuls les comptes de ce domaine Google Workspace peuvent se connecter. Laissez vide pour accepter tout compte Google.
   scopes:
     label: Scopes
     description: Demandés à chaque autorisation.
@@ -294,6 +297,9 @@ detail:
   email_verified_claim:
     label: Claim de vérification d'e-mail
     description: Claim lu pour vérifier l'adresse e-mail dans la réponse userinfo ainsi que dans le jeton d'ID lorsque l'émetteur (Issuer) et l'URL JWKS sont configurés (email_verified par défaut). Ne configurez qu'un claim attestant la possession individuelle de la boîte mail, et non la seule vérification du domaine.
+  hosted_domain:
+    label: Domaine hébergé
+    description: 'Google Workspace uniquement. La connexion est refusée si le claim hd ne correspond pas à ce domaine, y compris pour les utilisateurs déjà liés. Les autres fournisseurs n''envoient pas ce claim : le définir pour eux bloque toute connexion. Videz-le pour lever la restriction.'
   scopes:
     label: Scopes
     description: Demandés à chaque autorisation.
@@ -459,3 +465,4 @@ validation:
   url_required: Ce point de terminaison est obligatoire
   email_verified_claim_invalid: Le nom du claim ne peut pas contenir d'espaces ni de caractères de contrôle
   email_verified_claim_too_long: Le nom du claim est limité à 255 octets
+  hosted_domain_invalid: Doit être un nom de domaine, par exemple example.com

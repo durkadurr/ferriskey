@@ -67,6 +67,7 @@ const SECRET_MASK = '\u2022'.repeat(8)
 
 const SCOPE_PLACEHOLDER = 'openid'
 const EMAIL_VERIFIED_CLAIM_PLACEHOLDER = 'email_verified'
+const HOSTED_DOMAIN_PLACEHOLDER = 'example.com'
 
 const PROVIDER_STATE_ENABLED = 'enabled' as const
 const PROVIDER_STATE_DISABLED = 'disabled' as const
@@ -378,6 +379,27 @@ export default function PageProviderDetail({
                 className='mt-1.5 text-xs text-fk-danger'
               >
                 {t(errors.emailVerifiedClaim)}
+              </p>
+            )}
+          </FieldRow>
+
+          <FieldRow
+            label={t('detail.hosted_domain.label')}
+            description={t('detail.hosted_domain.description')}
+            htmlFor='provider-hosted-domain'
+          >
+            <Input
+              id='provider-hosted-domain'
+              value={draft.hostedDomain}
+              onChange={(e) => onChange({ hostedDomain: e.target.value })}
+              placeholder={HOSTED_DOMAIN_PLACEHOLDER}
+              className='max-w-sm'
+              aria-invalid={Boolean(errors.hostedDomain)}
+              aria-describedby={errors.hostedDomain ? 'provider-hosted-domain-error' : undefined}
+            />
+            {errors.hostedDomain && (
+              <p id='provider-hosted-domain-error' className='mt-1.5 text-xs text-fk-danger'>
+                {t(errors.hostedDomain)}
               </p>
             )}
           </FieldRow>

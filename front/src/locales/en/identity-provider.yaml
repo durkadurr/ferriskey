@@ -180,6 +180,9 @@ create:
     label: Userinfo URL
     description_oidc: 'Optional in OIDC: the claims can come from the ID token.'
     description_oauth2: Where the user profile is read once the token is issued.
+  hosted_domain:
+    label: Hosted domain
+    description: Only accounts of this Google Workspace domain can sign in. Leave it empty to accept any Google account.
   scopes:
     label: Scopes
     description: Requested at every authorization.
@@ -285,6 +288,9 @@ detail:
   email_verified_claim:
     label: Email verified claim
     description: Claim checked for email verification in the userinfo response and in the ID token when Issuer and JWKS URL are configured (defaults to email_verified). Only configure a claim that attests ownership of the individual mailbox, not domain-level verification alone.
+  hosted_domain:
+    label: Hosted domain
+    description: Google Workspace only. Sign-in is refused unless the hd claim matches this domain, including for users already linked. Other providers do not send this claim, so setting it there blocks every sign-in. Empty it to lift the restriction.
   scopes:
     label: Scopes
     description: Requested at every authorization.
@@ -449,3 +455,4 @@ validation:
   url_required: This endpoint is required
   email_verified_claim_invalid: Claim name cannot contain whitespace or control characters
   email_verified_claim_too_long: Claim name is limited to 255 bytes
+  hosted_domain_invalid: Must be a domain name such as example.com

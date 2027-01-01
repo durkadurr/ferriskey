@@ -15,6 +15,7 @@ import PageCreateProvider, {
   type CreateProviderValues,
 } from '../ui/page-create-provider'
 import { useIdentityProvidersBase } from '@/hooks/use-section-base'
+import { isValidHostedDomain } from '../provider-update-body'
 import { apiErrorMessage } from '@/lib/api-error'
 import { translate } from '@/lib/i18n'
 
@@ -34,6 +35,9 @@ const configSchema = createProviderSchema.extend({
   authorizationUrl: z.string().url({ error: invalidUrl }),
   tokenUrl: z.string().url({ error: invalidUrl }),
   userinfoUrl: z.string().url({ error: invalidUrl }).optional().or(z.literal('')),
+  hostedDomain: z.string().refine(isValidHostedDomain, {
+    error: () => translate('identity-provider:validation.hosted_domain_invalid'),
+  }),
 })
 
 const EMPTY_VALUES: CreateProviderValues = {
@@ -44,6 +48,7 @@ const EMPTY_VALUES: CreateProviderValues = {
   authorizationUrl: '',
   tokenUrl: '',
   userinfoUrl: '',
+  hostedDomain: '',
   scopes: [],
   usePkce: true,
   trustEmail: true,
@@ -95,6 +100,7 @@ export default function PageCreateProviderFeature() {
         authorizationUrl: template.authorization_url,
         tokenUrl: template.token_url,
         userinfoUrl: template.userinfo_url ?? '',
+        hostedDomain: '',
         scopes: [...template.default_scopes],
         usePkce: true,
         trustEmail: true,
@@ -166,6 +172,7 @@ export default function PageCreateProviderFeature() {
     }
 
     if (values.userinfoUrl) config.userinfo_url = values.userinfoUrl
+    if (values.hostedDomain.trim()) config.hosted_domain = values.hostedDomain.trim()
 
     createProvider(
       {

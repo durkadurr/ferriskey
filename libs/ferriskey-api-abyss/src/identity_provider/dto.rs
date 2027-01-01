@@ -105,6 +105,16 @@ pub struct UpdateIdentityProviderValidator {
     )]
     #[schema(value_type = Option<String>)]
     pub email_verified_claim: Option<Option<String>>,
+
+    /// Google Workspace domain users must belong to, checked against the `hd`
+    /// claim. Absent keeps the current value, `null` or empty lifts the restriction.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_optional_field"
+    )]
+    #[schema(value_type = Option<String>)]
+    pub hosted_domain: Option<Option<String>>,
 }
 
 fn deserialize_optional_field<'de, T, D>(deserializer: D) -> Result<Option<Option<T>>, D::Error>

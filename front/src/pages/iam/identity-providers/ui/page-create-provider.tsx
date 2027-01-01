@@ -29,6 +29,7 @@ export interface CreateProviderValues {
   authorizationUrl: string
   tokenUrl: string
   userinfoUrl: string
+  hostedDomain: string
   scopes: string[]
   usePkce: boolean
   trustEmail: boolean
@@ -53,11 +54,13 @@ export interface PageCreateProviderProps {
 }
 
 const CUSTOM_TEMPLATE_ID = 'custom'
+const GOOGLE_TEMPLATE_ID = 'google'
 
 const ALIAS_PLACEHOLDER = 'google-workspace'
 const AUTHORIZATION_URL_PLACEHOLDER = 'https://provider.com/oauth/authorize'
 const TOKEN_URL_PLACEHOLDER = 'https://provider.com/oauth/token'
 const USERINFO_URL_PLACEHOLDER = 'https://provider.com/api/userinfo'
+const HOSTED_DOMAIN_PLACEHOLDER = 'example.com'
 const SCOPE_PLACEHOLDER = 'openid'
 const SECRET_MASK_CHARACTER = '\u2022'
 const SECRET_MASK_LENGTH = 24
@@ -187,6 +190,9 @@ export default function PageCreateProvider({
     { key: 'create.authorization_url.label', value: values.authorizationUrl },
     { key: 'create.token_url.label', value: values.tokenUrl },
     { key: 'create.userinfo_url.label', value: values.userinfoUrl || t('not_set') },
+    ...(template?.id === GOOGLE_TEMPLATE_ID
+      ? [{ key: 'create.hosted_domain.label', value: values.hostedDomain.trim() || t('not_set') }]
+      : []),
     { key: 'create.scopes.label', value: values.scopes.join(' ') || t('none') },
     {
       key: 'create.pkce.label',
@@ -440,6 +446,26 @@ export default function PageCreateProvider({
                   <p className='mt-1.5 text-xs text-fk-danger'>{errors.userinfoUrl}</p>
                 )}
               </FieldRow>
+
+              {template?.id === GOOGLE_TEMPLATE_ID && (
+                <FieldRow
+                  label={t('create.hosted_domain.label')}
+                  description={t('create.hosted_domain.description')}
+                  htmlFor='create-provider-hosted-domain'
+                >
+                  <Input
+                    id='create-provider-hosted-domain'
+                    value={values.hostedDomain}
+                    onChange={(e) => onChange({ hostedDomain: e.target.value })}
+                    placeholder={HOSTED_DOMAIN_PLACEHOLDER}
+                    className='max-w-sm'
+                    aria-invalid={Boolean(errors.hostedDomain)}
+                  />
+                  {errors.hostedDomain && (
+                    <p className='mt-1.5 text-xs text-fk-danger'>{errors.hostedDomain}</p>
+                  )}
+                </FieldRow>
+              )}
 
               <FieldRow
                 label={t('create.scopes.label')}

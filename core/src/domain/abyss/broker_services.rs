@@ -261,6 +261,11 @@ where
             url.push_str(&format!("&nonce={}", urlencoding::encode(n)));
         }
 
+        // The user can strip this hint. The callback enforces the domain.
+        if let Some(domain) = &config.hosted_domain {
+            url.push_str(&format!("&hd={}", urlencoding::encode(domain)));
+        }
+
         url
     }
 
@@ -1195,6 +1200,23 @@ where
                 mappers_need_userinfo(&configured_mappers, &oauth_config),
             )
             .await?;
+
+        if !oauth_config.accepts_hosted_domain(&user_info.claims) {
+            let error = CoreError::HostedDomainNotAllowed;
+            warn!(provider_id = %idp.get().id, "upstream account is outside the hosted domain");
+            self.flow_recorder.record_step(
+                flow_id.clone(),
+                FlowStepName::Finalize,
+                StepOutcome::refused(&error),
+            );
+            self.flow_recorder.complete_flow(
+                flow_id,
+                FlowStatus::Failure,
+                (Utc::now() - cred_start).num_milliseconds(),
+                None,
+            );
+            return Err(error);
+        }
 
         // 8. Find or create user
         let ResolvedUser {
@@ -3752,6 +3774,29 @@ mod mapper_step_tests {
             Box::pin(async move { Ok(link) })
         });
         links
+    }
+
+    #[test]
+    fn the_authorization_url_carries_the_hosted_domain_only_when_configured() {
+        let broker = broker(
+            MockUserRepository::new(),
+            MockIdentityProviderLinkRepository::new(),
+        );
+        let url_for = |hosted_domain: serde_json::Value| {
+            let config = OAuthProviderConfig::try_from(json!({
+                "client_id": "client",
+                "client_secret": "secret",
+                "authorization_url": "https://accounts.google.com/o/oauth2/v2/auth",
+                "token_url": "https://oauth2.googleapis.com/token",
+                "scopes": "openid",
+                "hosted_domain": hosted_domain,
+            }))
+            .unwrap();
+            broker.build_authorization_url(&config, "https://sso/callback", "state", None, None)
+        };
+
+        assert!(url_for(json!("example.com")).ends_with("&hd=example.com"));
+        assert!(!url_for(serde_json::Value::Null).contains("hd="));
     }
 
     #[tokio::test]

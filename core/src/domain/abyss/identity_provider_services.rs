@@ -1184,6 +1184,10 @@ mod tests {
                     email_verified_claim: Some(Some("sub".to_string())),
                     ..Default::default()
                 }),
+                with_patch(IdentityProviderConfigPatch {
+                    hosted_domain: Some(Some("evil.example".to_string())),
+                    ..Default::default()
+                }),
                 with_config(stored_config_with(
                     "jwks_url",
                     json!("https://evil.example"),

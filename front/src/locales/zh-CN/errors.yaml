@@ -43,6 +43,7 @@ hash_password_error: 无法对该密码进行安全处理。请重试。
 # AMBIGUOUS IN ENGLISH: what an "account hint" is (an OIDC login_hint? a discovery suggestion?)
 # is not stated anywhere in the copy. Translated literally.
 hints_not_found: 未找到任何账户提示。
+hosted_domain_not_allowed: 此账户不属于该身份提供商允许的域名。
 idp_authentication_failed: 身份提供商拒绝了此次认证。
 idp_token_exchange_failed: 身份提供商未返回令牌。
 idp_user_info_failed: 身份提供商未返回用户资料。

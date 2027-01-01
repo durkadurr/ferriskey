@@ -317,6 +317,9 @@ impl From<CoreError> for ApiError {
             CoreError::UserLinkingFailed(msg) => {
                 Self::InternalServerError(format!("User linking failed: {}", msg).into())
             }
+            CoreError::HostedDomainNotAllowed => {
+                Self::Forbidden("This account does not belong to the allowed domain".into())
+            }
             CoreError::LinkOnlyUserNotFound => {
                 Self::Forbidden("No existing account found for linking".into())
             }

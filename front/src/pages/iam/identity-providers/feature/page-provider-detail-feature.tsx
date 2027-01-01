@@ -37,6 +37,7 @@ const EMPTY_DRAFT: Draft = {
   scopes: [],
   usePkce: false,
   emailVerifiedClaim: '',
+  hostedDomain: '',
 }
 
 export default function PageProviderDetailFeature() {

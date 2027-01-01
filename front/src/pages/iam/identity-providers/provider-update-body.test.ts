@@ -33,6 +33,7 @@ describe('storedProviderDraft', () => {
     assert.deepEqual(stored.scopes, ['openid', 'email', 'profile'])
     assert.equal(stored.usePkce, false)
     assert.equal(stored.emailVerifiedClaim, '')
+    assert.equal(stored.hostedDomain, '')
   })
 
   it('reads a custom email_verified_claim out of the provider config', () => {
@@ -45,6 +46,13 @@ describe('storedProviderDraft', () => {
     assert.deepEqual(extraConfigEntries({ ...provider.config, email_verified_claim: 'xms_edov' }), [
       ['jwks_url', 'https://idp.example/jwks'],
     ])
+  })
+
+  it('reads the hosted domain and keeps it out of the extra entries', () => {
+    const config = { ...provider.config, hosted_domain: 'example.com' }
+
+    assert.equal(storedProviderDraft({ ...provider, config }).hostedDomain, 'example.com')
+    assert.deepEqual(extraConfigEntries(config), [['jwks_url', 'https://idp.example/jwks']])
   })
 
   it('never seeds the secret field with the mask the api returns', () => {
@@ -142,7 +150,44 @@ describe('validateProviderDraft', () => {
   })
 })
 
+describe('hosted domain validation', () => {
+  const errorFor = (hostedDomain: string) =>
+    validateProviderDraft({ ...stored, hostedDomain }).hostedDomain
+
+  it('accepts a blank value and domain names', () => {
+    for (const value of ['', '  ', 'example.com', 'Sub.Example.co.uk', ' example.com ']) {
+      assert.equal(errorFor(value), undefined, value)
+    }
+  })
+
+  it('refuses anything that is not a domain name', () => {
+    for (const value of [
+      '*',
+      '*.example.com',
+      'localhost',
+      'example.com.',
+      '-a.com',
+      'https://example.com',
+      'user@example.com',
+      `${'a'.repeat(64)}.com`,
+    ]) {
+      assert.equal(errorFor(value), 'validation.hosted_domain_invalid', value)
+    }
+  })
+})
+
 describe('buildProviderUpdateBody', () => {
+  it('sends the hosted domain only when changed, and empty to lift the restriction', () => {
+    const restricted = { ...stored, hostedDomain: 'example.com' }
+
+    assert.equal('hosted_domain' in buildProviderUpdateBody(restricted, restricted), false)
+    assert.equal(
+      buildProviderUpdateBody({ ...stored, hostedDomain: ' example.com ' }, stored).hosted_domain,
+      'example.com'
+    )
+    assert.equal(buildProviderUpdateBody(stored, restricted).hosted_domain, '')
+  })
+
   it('sends nothing but the two always-present fields when nothing moved', () => {
     assert.deepEqual(buildProviderUpdateBody(stored, stored), {
       display_name: 'Keycloak',
@@ -215,8 +260,9 @@ describe('countProviderChanges', () => {
       scopes: ['openid'],
       usePkce: true,
       emailVerifiedClaim: 'xms_edov',
+      hostedDomain: 'example.com',
     }
 
-    assert.equal(countProviderChanges(draft, stored), 10)
+    assert.equal(countProviderChanges(draft, stored), 11)
   })
 })

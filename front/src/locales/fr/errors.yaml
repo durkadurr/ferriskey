@@ -37,6 +37,7 @@ get_password_credential_error: L'identifiant de mot de passe n'a pas pu être lu
 get_user_credentials_error: Les identifiants de l'utilisateur n'ont pas pu être lus.
 hash_password_error: Le mot de passe n'a pas pu être sécurisé. Veuillez réessayer.
 hints_not_found: Aucun indice de compte n'a été trouvé.
+hosted_domain_not_allowed: Ce compte n'appartient pas au domaine autorisé par le fournisseur d'identité.
 idp_authentication_failed: Le fournisseur d'identité a rejeté l'authentification.
 idp_token_exchange_failed: Le fournisseur d'identité n'a pas renvoyé de jeton.
 idp_user_info_failed: Le fournisseur d'identité n'a pas renvoyé le profil de l'utilisateur.

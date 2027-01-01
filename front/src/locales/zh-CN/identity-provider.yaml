@@ -182,6 +182,9 @@ create:
     label: Userinfo URL
     description_oidc: 'OIDC 中可选：声明可以来自 ID 令牌。'
     description_oauth2: 令牌签发后，从此地址读取用户资料。
+  hosted_domain:
+    label: 托管域名
+    description: 仅允许此 Google Workspace 域名下的账户登录。留空则接受任何 Google 账户。
   scopes:
     label: 作用域
     description: 每次授权时都会请求。
@@ -287,6 +290,9 @@ detail:
   email_verified_claim:
     label: 邮箱验证声明
     description: 在 userinfo 响应中，以及已配置 Issuer 和 JWKS URL 时的 ID 令牌中用于检查邮箱验证状态的声明名称（默认为 email_verified）。请仅配置能够证明个人邮箱所有权的声明，而非仅证明域名验证的声明。
+  hosted_domain:
+    label: 托管域名
+    description: 仅适用于 Google Workspace。如果 hd 声明与此域名不匹配，登录将被拒绝，已关联的用户也不例外。其他提供商不会发送此声明，为其设置此项会阻止所有登录。清空即可解除限制。
   scopes:
     label: 作用域
     description: 每次授权时都会请求。
@@ -450,3 +456,4 @@ validation:
   url_required: 此端点为必填项
   email_verified_claim_invalid: 声明名称不能包含空白字符或控制字符
   email_verified_claim_too_long: 声明名称不能超过 255 字节
+  hosted_domain_invalid: 必须是域名，例如 example.com

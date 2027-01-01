@@ -46,6 +46,7 @@ use crate::browser_binding;
         (status = 302, description = "Redirect to client with authorization code"),
         (status = 400, description = "Bad request - invalid state or expired session", body = ApiErrorResponse),
         (status = 401, description = "Authentication failed at identity provider", body = ApiErrorResponse),
+        (status = 403, description = "Account refused by the provider restrictions", body = ApiErrorResponse),
         (status = 502, description = "Error communicating with identity provider", body = ApiErrorResponse),
     )
 )]

@@ -356,6 +356,9 @@ pub enum CoreError {
     #[error("Link only mode - user not found")]
     LinkOnlyUserNotFound,
 
+    #[error("Account does not belong to the allowed hosted domain")]
+    HostedDomainNotAllowed,
+
     #[error("Identity provider link not found")]
     LinkNotFound,
 
@@ -639,6 +642,7 @@ impl CoreError {
             CoreError::IdpAuthenticationFailed(_) => "idp_authentication_failed",
             CoreError::UserLinkingFailed(_) => "user_linking_failed",
             CoreError::LinkOnlyUserNotFound => "link_only_user_not_found",
+            CoreError::HostedDomainNotAllowed => "hosted_domain_not_allowed",
             CoreError::LinkNotFound => "link_not_found",
             CoreError::InvalidIdToken => "invalid_id_token",
             CoreError::MissingAuthorizationCode => "missing_authorization_code",
@@ -994,6 +998,10 @@ mod tests {
                 "user_linking_failed",
             ),
             (CoreError::LinkOnlyUserNotFound, "link_only_user_not_found"),
+            (
+                CoreError::HostedDomainNotAllowed,
+                "hosted_domain_not_allowed",
+            ),
             (CoreError::LinkNotFound, "link_not_found"),
             (CoreError::InvalidIdToken, "invalid_id_token"),
             (
@@ -1162,7 +1170,7 @@ mod tests {
 
     #[test]
     fn reason_codes_cover_every_variant() {
-        assert_eq!(every_variant_with_expected_reason().len(), 157);
+        assert_eq!(every_variant_with_expected_reason().len(), 158);
     }
 
     #[test]

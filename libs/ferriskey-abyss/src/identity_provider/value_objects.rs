@@ -11,6 +11,9 @@ use crate::identity_provider::entities::IdentityProvider;
 pub const DEFAULT_EMAIL_VERIFIED_CLAIM: &str = "email_verified";
 const EMAIL_VERIFIED_CLAIM_CONFIG_KEY: &str = "email_verified_claim";
 const MAX_EMAIL_VERIFIED_CLAIM_LEN: usize = 255;
+const HOSTED_DOMAIN_CONFIG_KEY: &str = "hosted_domain";
+const MAX_DOMAIN_LEN: usize = 253;
+const MAX_DOMAIN_LABEL_LEN: usize = 63;
 const CONFIG_KEYS_WITHOUT_TRUST: [&str; 4] =
     ["client_secret", "scopes", "default_scopes", "use_pkce"];
 
@@ -33,10 +36,64 @@ pub fn validate_email_verified_claim(claim: &str) -> Result<(), CoreError> {
     Ok(())
 }
 
+/// Returns the lowercase ASCII domain, or `None` when the value is blank.
+pub fn normalize_hosted_domain(value: &str) -> Result<Option<String>, CoreError> {
+    let domain = value.trim().to_ascii_lowercase();
+    if domain.is_empty() {
+        return Ok(None);
+    }
+
+    let valid_label = |label: &str| {
+        (1..=MAX_DOMAIN_LABEL_LEN).contains(&label.len())
+            && label
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+            && !label.starts_with('-')
+            && !label.ends_with('-')
+    };
+    if domain.len() > MAX_DOMAIN_LEN || !domain.contains('.') || !domain.split('.').all(valid_label)
+    {
+        return Err(CoreError::InvalidProviderConfiguration(
+            "hosted_domain must be a domain name such as example.com".to_string(),
+        ));
+    }
+
+    Ok(Some(domain))
+}
+
+fn set_hosted_domain(
+    config: &mut serde_json::Map<String, JsonValue>,
+    value: Option<&str>,
+) -> Result<(), CoreError> {
+    match value.map(normalize_hosted_domain).transpose()?.flatten() {
+        Some(domain) => {
+            config.insert(
+                HOSTED_DOMAIN_CONFIG_KEY.to_string(),
+                JsonValue::String(domain),
+            );
+        }
+        None => {
+            config.remove(HOSTED_DOMAIN_CONFIG_KEY);
+        }
+    }
+    Ok(())
+}
+
 pub fn normalize_provider_config(config: &mut JsonValue) -> Result<(), CoreError> {
     let Some(map) = config.as_object_mut() else {
         return Ok(());
     };
+
+    match map.get(HOSTED_DOMAIN_CONFIG_KEY).cloned() {
+        None => {}
+        Some(JsonValue::Null) => set_hosted_domain(map, None)?,
+        Some(JsonValue::String(domain)) => set_hosted_domain(map, Some(&domain))?,
+        Some(_) => {
+            return Err(CoreError::InvalidProviderConfiguration(
+                "hosted_domain must be a string".to_string(),
+            ));
+        }
+    }
 
     match map.get(EMAIL_VERIFIED_CLAIM_CONFIG_KEY) {
         None => Ok(()),
@@ -102,6 +159,12 @@ pub struct IdentityProviderConfigPatch {
         deserialize_with = "deserialize_optional_field"
     )]
     pub email_verified_claim: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_optional_field"
+    )]
+    pub hosted_domain: Option<Option<String>>,
 }
 
 fn deserialize_optional_field<'de, T, D>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
@@ -122,6 +185,7 @@ impl IdentityProviderConfigPatch {
             || self.scopes.is_some()
             || self.use_pkce.is_some()
             || self.email_verified_claim.is_some()
+            || self.hosted_domain.is_some()
     }
 
     pub fn apply(&self, stored: &JsonValue) -> Result<Option<JsonValue>, CoreError> {
@@ -183,6 +247,10 @@ impl IdentityProviderConfigPatch {
                     );
                 }
             }
+        }
+
+        if let Some(hosted_domain) = &self.hosted_domain {
+            set_hosted_domain(&mut merged, hosted_domain.as_deref())?;
         }
 
         Ok(Some(JsonValue::Object(merged)))
@@ -582,6 +650,69 @@ mod tests {
             let error = normalize_provider_config(&mut candidate)
                 .expect_err(&format!("config {invalid} must be refused"));
             assert!(matches!(error, CoreError::InvalidProviderConfiguration(_)));
+        }
+    }
+
+    #[test]
+    fn a_hosted_domain_is_trimmed_and_lowercased() {
+        assert_eq!(
+            normalize_hosted_domain(" Example.COM ").unwrap().as_deref(),
+            Some("example.com")
+        );
+        assert_eq!(normalize_hosted_domain("  ").unwrap(), None);
+    }
+
+    #[test]
+    fn a_hosted_domain_that_is_not_a_domain_name_is_refused() {
+        for bad in [
+            "*",
+            "*.example.com",
+            "localhost",
+            "example.com.",
+            ".example.com",
+            "a..com",
+            "-a.com",
+            "a-.com",
+            "exa mple.com",
+            "example.com&hd=*",
+            "https://example.com",
+            "user@example.com",
+            "ex\u{e4}mple.com",
+            &format!("{}.com", "a".repeat(64)),
+            &format!("{}com", "a.".repeat(126)),
+        ] {
+            assert!(normalize_hosted_domain(bad).is_err(), "{bad} was accepted");
+            assert!(normalize_provider_config(&mut json!({"hosted_domain": bad})).is_err());
+        }
+        assert!(normalize_provider_config(&mut json!({"hosted_domain": ["a.com"]})).is_err());
+    }
+
+    #[test]
+    fn a_patch_sets_keeps_and_clears_the_hosted_domain() {
+        let set = applied(IdentityProviderConfigPatch {
+            hosted_domain: Some(Some("Example.com".to_string())),
+            ..Default::default()
+        });
+        assert_eq!(set["hosted_domain"], json!("example.com"));
+
+        let kept = IdentityProviderConfigPatch {
+            scopes: Some("openid".to_string()),
+            ..Default::default()
+        }
+        .apply(&set)
+        .unwrap()
+        .unwrap();
+        assert_eq!(kept["hosted_domain"], json!("example.com"));
+
+        for reset in [None, Some(String::new())] {
+            let cleared = IdentityProviderConfigPatch {
+                hosted_domain: Some(reset),
+                ..Default::default()
+            }
+            .apply(&set)
+            .unwrap()
+            .unwrap();
+            assert_eq!(cleared.get("hosted_domain"), None);
         }
     }
 }

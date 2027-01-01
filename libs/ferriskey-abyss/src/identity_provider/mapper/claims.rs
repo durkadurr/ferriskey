@@ -269,6 +269,10 @@ impl UpstreamClaims {
         self
     }
 
+    pub fn text(&self, name: &str) -> Option<&str> {
+        self.0.get(name)?.as_str()
+    }
+
     pub fn get(&self, path: &ClaimPath) -> Option<&Value> {
         let (first, rest) = path.segments().split_first()?;
         let mut current = self.0.get(first)?;

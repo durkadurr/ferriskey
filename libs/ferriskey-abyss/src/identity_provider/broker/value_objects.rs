@@ -1,7 +1,7 @@
 use crate::identity_provider::IdentityProviderConfig;
 use crate::identity_provider::mapper::UpstreamClaims;
 use crate::identity_provider::value_objects::{
-    DEFAULT_EMAIL_VERIFIED_CLAIM, validate_email_verified_claim,
+    DEFAULT_EMAIL_VERIFIED_CLAIM, normalize_hosted_domain, validate_email_verified_claim,
 };
 use chrono::{DateTime, Utc};
 use ferriskey_domain::authentication::value_objects::OpenedSsoSession;
@@ -50,9 +50,23 @@ pub struct OAuthProviderConfig {
     /// Claim name used to check whether the provider verified the user's email
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub email_verified_claim: Option<String>,
+
+    /// Google Workspace domain a user must belong to
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hosted_domain: Option<String>,
 }
 
 impl OAuthProviderConfig {
+    /// Checks the `hd` claim against the configured domain. The email suffix proves
+    /// nothing, because a personal Google account can use an address of any domain.
+    pub fn accepts_hosted_domain(&self, claims: &UpstreamClaims) -> bool {
+        self.hosted_domain.as_deref().is_none_or(|expected| {
+            claims
+                .text("hd")
+                .is_some_and(|hd| hd.eq_ignore_ascii_case(expected))
+        })
+    }
+
     pub fn email_verified_claim(&self) -> &str {
         self.email_verified_claim
             .as_deref()
@@ -95,6 +109,9 @@ impl TryFrom<serde_json::Value> for OAuthProviderConfig {
             } else {
                 validate_email_verified_claim(claim)?;
             }
+        }
+        if let Some(domain) = config.hosted_domain.as_deref() {
+            config.hosted_domain = normalize_hosted_domain(domain)?;
         }
 
         Ok(config)
@@ -381,6 +398,47 @@ mod tests {
         assert_eq!(config.use_pkce, Some(true));
         assert_eq!(config.email_verified_claim, None);
         assert_eq!(config.email_verified_claim(), "email_verified");
+    }
+
+    #[test]
+    fn only_the_hd_claim_satisfies_a_hosted_domain() {
+        let config = |domain: serde_json::Value| {
+            OAuthProviderConfig::try_from(json!({
+                "client_id": "id",
+                "client_secret": "secret",
+                "authorization_url": "https://accounts.google.com/o/oauth2/v2/auth",
+                "token_url": "https://oauth2.googleapis.com/token",
+                "scopes": "openid email",
+                "hosted_domain": domain
+            }))
+        };
+        let claims = |value: serde_json::Value| {
+            UpstreamClaims::new(value.as_object().expect("claims object").clone())
+        };
+
+        let restricted = config(json!("Example.com")).unwrap();
+        for accepted in [json!({"hd": "example.com"}), json!({"hd": "EXAMPLE.com"})] {
+            assert!(restricted.accepts_hosted_domain(&claims(accepted)));
+        }
+        for refused in [
+            json!({}),
+            json!({"email": "jane@example.com", "email_verified": true}),
+            json!({"hd": "other.com", "email": "jane@example.com"}),
+            json!({"hd": "sub.example.com"}),
+            json!({"hd": "example.com.evil.com"}),
+            json!({"hd": ""}),
+            json!({"hd": null}),
+            json!({"hd": ["example.com"]}),
+        ] {
+            assert!(
+                !restricted.accepts_hosted_domain(&claims(refused.clone())),
+                "{refused} was accepted"
+            );
+        }
+
+        let open = config(serde_json::Value::Null).unwrap();
+        assert!(open.accepts_hosted_domain(&claims(json!({}))));
+        assert!(config(json!("not a domain")).is_err());
     }
 
     #[test]
