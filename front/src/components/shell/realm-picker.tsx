@@ -4,6 +4,7 @@ import { Check, ChevronsUpDown, Loader2, Plus, Search } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useUserRealmSearch } from '@/api/realm.api'
+import { useCanCreateRealm } from '@/hooks/use-page-access'
 import { CreateRealmDialog } from './create-realm-dialog'
 
 export function RealmPicker({
@@ -15,6 +16,7 @@ export function RealmPicker({
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const canCreateRealm = useCanCreateRealm()
   const [open, setOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
   const {
@@ -85,21 +87,23 @@ export function RealmPicker({
               {t('shell.realm_picker.no_match', { query })}
             </p>
           )}
-          <div className='border-t border-fk-line p-1'>
-            <button
-              type='button'
-              onClick={() => {
-                changeOpen(false)
-                setCreateOpen(true)
-              }}
-              className='flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-1.5 text-left text-[13px] transition-colors hover:bg-neutral-100 dark:hover:bg-fk-raised'
-            >
-              <span className='grid size-5 shrink-0 place-items-center rounded border border-fk-line'>
-                <Plus className='size-3' />
-              </span>
-              {t('shell.realm_picker.create')}
-            </button>
-          </div>
+          {canCreateRealm && (
+            <div className='border-t border-fk-line p-1'>
+              <button
+                type='button'
+                onClick={() => {
+                  changeOpen(false)
+                  setCreateOpen(true)
+                }}
+                className='flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-1.5 text-left text-[13px] transition-colors hover:bg-neutral-100 dark:hover:bg-fk-raised'
+              >
+                <span className='grid size-5 shrink-0 place-items-center rounded border border-fk-line'>
+                  <Plus className='size-3' />
+                </span>
+                {t('shell.realm_picker.create')}
+              </button>
+            </div>
+          )}
         </PopoverContent>
       </Popover>
 

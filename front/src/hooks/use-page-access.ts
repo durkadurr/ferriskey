@@ -5,7 +5,10 @@ import { consoleSections, subItemUrl } from '@/components/shell/ciam/nav-config'
 import { navSections } from '@/components/shell/iam/nav'
 import { canOpen } from '@/lib/page-access'
 import { ACCOUNT_URL, REALM_URL, type RouterParams } from '@/routes/router'
+import { authStore } from '@/store/auth.store'
 import userStore from '@/store/user.store'
+
+const MASTER_REALM = 'master'
 
 /** What the signed-in user may open in the browsed realm. Nothing restricted opens until it is known. */
 export function usePageAccess() {
@@ -17,6 +20,21 @@ export function usePageAccess() {
   const can = useCallback((pathname: string) => canOpen(pathname, held), [held])
 
   return { can, isPending, isError }
+}
+
+/**
+ * Whether the signed-in user may create realms. That takes `manage_realm` on
+ * master, whatever realm is browsed, and only a master session can hold it.
+ */
+export function useCanCreateRealm() {
+  const userId = userStore((state) => state.user?.id)
+  const isMasterSession = authStore((state) => state.sessionRealm === MASTER_REALM)
+  const { data } = useGetUserPermissions({
+    realm: isMasterSession ? MASTER_REALM : undefined,
+    userId,
+  })
+
+  return data?.data.includes('manage_realm') ?? false
 }
 
 /** The first page of each panel the user may open, in navigation order. */
