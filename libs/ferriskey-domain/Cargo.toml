@@ -28,3 +28,6 @@ tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros"] }
 
 [features]
 mock = ["mockall"]
+
+[lints]
+workspace = true

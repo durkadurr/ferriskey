@@ -12,3 +12,6 @@ utoipa = { version = "6.0.0", features = ["macros"] }
 
 [dev-dependencies]
 serde_json = "1.0.145"
+
+[lints]
+workspace = true

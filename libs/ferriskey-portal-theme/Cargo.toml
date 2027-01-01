@@ -22,3 +22,6 @@ ferriskey-domain = { path = "../ferriskey-domain", features = ["mock"] }
 
 [features]
 mock = ["mockall"]
+
+[lints]
+workspace = true

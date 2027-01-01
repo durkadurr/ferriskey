@@ -40,3 +40,6 @@ harness = false
 [[bench]]
 name = "client_credentials"
 harness = false
+
+[lints]
+workspace = true

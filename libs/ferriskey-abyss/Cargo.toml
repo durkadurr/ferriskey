@@ -24,3 +24,6 @@ mock = ["mockall"]
 
 [dev-dependencies]
 mockall = "0.15.0"
+
+[lints]
+workspace = true

@@ -17,3 +17,6 @@ thiserror = "2.0.19"
 
 [dev-dependencies]
 chrono = { workspace = true }
+
+[lints]
+workspace = true

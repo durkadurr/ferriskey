@@ -21,3 +21,6 @@ serde = { workspace = true }
 [[bench]]
 name = "decide"
 harness = false
+
+[lints]
+workspace = true

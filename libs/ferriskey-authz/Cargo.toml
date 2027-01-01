@@ -24,3 +24,6 @@ chrono = { workspace = true }
 mockall = "0.15.0"
 serde_json = { workspace = true }
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros"] }
+
+[lints]
+workspace = true

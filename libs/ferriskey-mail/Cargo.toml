@@ -32,3 +32,6 @@ ferriskey-webhook = { path = "../ferriskey-webhook", features = ["mock"] }
 
 [features]
 mock = ["mockall"]
+
+[lints]
+workspace = true

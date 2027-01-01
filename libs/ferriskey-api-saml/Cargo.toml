@@ -14,3 +14,6 @@ axum-extra = { workspace = true }
 serde = { workspace = true }
 tracing = { workspace = true }
 utoipa = { workspace = true }
+
+[lints]
+workspace = true

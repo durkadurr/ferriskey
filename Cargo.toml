@@ -26,6 +26,9 @@ utoipa = { version = "6.0.0", features = ["chrono", "uuid"] }
 uuid = { version = "1.19.0", features = ["serde", "v4", "v7"] }
 validator = { version = "0.21.0", features = ["derive"] }
 
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
 [profile.release]
 # Debug symbols account for ~13 MB of the 59 MB ferriskey-api binary and are
 # useless in the container images.

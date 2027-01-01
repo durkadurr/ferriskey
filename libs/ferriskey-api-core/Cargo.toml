@@ -32,3 +32,6 @@ webauthn-rs = "0.5.2"
 
 [dev-dependencies]
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "test-util"] }
+
+[lints]
+workspace = true
