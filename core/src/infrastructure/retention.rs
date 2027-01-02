@@ -464,6 +464,7 @@ mod db_tests {
                 code_challenge: None,
                 code_challenge_method: None,
                 auth_session_id,
+                reauthentication: None,
                 expires_at,
             })
             .await

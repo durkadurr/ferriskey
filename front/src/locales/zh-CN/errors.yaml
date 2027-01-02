@@ -44,7 +44,9 @@ hash_password_error: 无法对该密码进行安全处理。请重试。
 # is not stated anywhere in the copy. Translated literally.
 hints_not_found: 未找到任何账户提示。
 hosted_domain_not_allowed: 此账户不属于该身份提供商允许的域名。
+idp_account_mismatch: 身份提供商登录的账户与您当前使用的账户不同。
 idp_authentication_failed: 身份提供商拒绝了此次认证。
+idp_sign_in_not_fresh: 身份提供商未确认新的登录。请重试，或联系管理员要求您在下次登录时完成设置。
 idp_token_exchange_failed: 身份提供商未返回令牌。
 idp_user_info_failed: 身份提供商未返回用户资料。
 insufficient_entropy: 该密码强度不足。请加长密码，或混合使用大小写字母、数字和符号。

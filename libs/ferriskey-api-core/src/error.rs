@@ -329,6 +329,14 @@ impl From<CoreError> for ApiError {
             CoreError::InvalidIdToken => {
                 Self::BadRequest("Invalid ID token from identity provider".into())
             }
+            CoreError::IdpSignInNotFresh => Self::Forbidden(ApiErrorBody::new(
+                "The identity provider did not prove a fresh sign-in",
+                reason,
+            )),
+            CoreError::IdpAccountMismatch => Self::Forbidden(ApiErrorBody::new(
+                "The identity provider authenticated another account",
+                reason,
+            )),
             CoreError::MissingAuthorizationCode => {
                 Self::BadRequest("Missing authorization code from identity provider".into())
             }

@@ -1,3 +1,4 @@
+use super::entities::Reauthentication;
 use crate::identity_provider::IdentityProviderConfig;
 use crate::identity_provider::mapper::UpstreamClaims;
 use crate::identity_provider::value_objects::{
@@ -65,6 +66,11 @@ impl OAuthProviderConfig {
                 .text("hd")
                 .is_some_and(|hd| hd.eq_ignore_ascii_case(expected))
         })
+    }
+
+    /// Only a signed ID token can prove when the user last signed in.
+    pub fn supports_reauthentication(&self) -> bool {
+        self.jwks_url.is_some() && self.issuer.is_some()
     }
 
     pub fn email_verified_claim(&self) -> &str {
@@ -187,6 +193,28 @@ pub struct BrokerLoginInput {
 
     /// Base URL of the API server (e.g., "https://auth.example.com")
     pub base_url: String,
+}
+
+/// Input for re-authenticating a signed-in user at their identity provider
+#[derive(Debug, Clone)]
+pub struct ReauthenticationInput {
+    pub realm_name: String,
+    pub alias: String,
+
+    /// The session the elevation will be bound to
+    pub session_id: Uuid,
+
+    /// Client the caller's access token was issued to
+    pub client_id: String,
+    pub base_url: String,
+    pub webapp_base_url: String,
+}
+
+/// An identity provider the caller can re-authenticate with
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct ReauthenticationProvider {
+    pub alias: String,
+    pub display_name: Option<String>,
 }
 
 /// Output from broker login initiation
@@ -367,6 +395,7 @@ pub struct CreateBrokerAuthSessionRequest {
     pub code_challenge: Option<String>,
     pub code_challenge_method: Option<String>,
     pub auth_session_id: Option<Uuid>,
+    pub reauthentication: Option<Reauthentication>,
     pub expires_at: DateTime<Utc>,
 }
 

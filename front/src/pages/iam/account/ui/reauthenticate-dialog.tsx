@@ -12,6 +12,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button, IconTile } from '@/components/kit'
+import type { Schemas } from '@/api/api.client'
 import type { ElevationProof } from '../feature/use-elevation'
 
 export interface ReauthenticateDialogProps {
@@ -20,6 +21,9 @@ export interface ReauthenticateDialogProps {
   error?: string
   requiresPassword: boolean
   canUseOtp: boolean
+  /** Set only for an account without a local password. */
+  providers: Schemas.ReauthenticationProvider[]
+  onUseProvider: (alias: string) => void
   onSubmit: (proof: ElevationProof) => void
   onCancel: () => void
 }
@@ -119,10 +123,13 @@ export default function ReauthenticateDialog({
   error,
   requiresPassword,
   canUseOtp,
+  providers,
+  onUseProvider,
   onSubmit,
   onCancel,
 }: ReauthenticateDialogProps) {
   const { t } = useTranslation('account')
+  const usesProvider = providers.length > 0
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
@@ -135,19 +142,36 @@ export default function ReauthenticateDialog({
             <div className='grid gap-1'>
               <DialogTitle>{t('reauth.title')}</DialogTitle>
               <DialogDescription>
-                {requiresPassword ? t('reauth.description_password') : t('reauth.description')}
+                {usesProvider
+                  ? t('reauth.description_provider')
+                  : requiresPassword
+                    ? t('reauth.description_password')
+                    : t('reauth.description')}
               </DialogDescription>
             </div>
           </div>
         </DialogHeader>
 
-        <ReauthenticateForm
-          isSubmitting={isSubmitting}
-          error={error}
-          otpAvailable={canUseOtp && !requiresPassword}
-          onSubmit={onSubmit}
-          onCancel={onCancel}
-        />
+        {usesProvider ? (
+          <div className='grid gap-2'>
+            {providers.map(({ alias, display_name }) => (
+              <Button key={alias} onClick={() => onUseProvider(alias)} disabled={isSubmitting}>
+                {t('reauth.continue_with', { name: display_name || alias })}
+              </Button>
+            ))}
+            <Button variant='ghost' onClick={onCancel} disabled={isSubmitting}>
+              {t('reauth.cancel')}
+            </Button>
+          </div>
+        ) : (
+          <ReauthenticateForm
+            isSubmitting={isSubmitting}
+            error={error}
+            otpAvailable={canUseOtp && !requiresPassword}
+            onSubmit={onSubmit}
+            onCancel={onCancel}
+          />
+        )}
       </DialogContent>
     </Dialog>
   )

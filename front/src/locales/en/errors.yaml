@@ -32,7 +32,9 @@ get_user_credentials_error: The user credentials could not be read.
 hash_password_error: The password could not be secured. Please try again.
 hints_not_found: No account hints were found.
 hosted_domain_not_allowed: This account does not belong to the domain allowed by the identity provider.
+idp_account_mismatch: The identity provider signed in a different account from the one you are using here.
 idp_authentication_failed: The identity provider rejected the authentication.
+idp_sign_in_not_fresh: The identity provider did not confirm a new sign-in. Try again, or ask an administrator to request the setup at your next sign-in.
 idp_token_exchange_failed: The identity provider did not return a token.
 idp_user_info_failed: The identity provider did not return the user profile.
 insufficient_entropy: This password is not strong enough. Make it longer, or mix uppercase and lowercase letters, numbers and symbols.

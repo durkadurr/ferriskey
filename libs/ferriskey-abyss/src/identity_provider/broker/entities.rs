@@ -50,11 +50,21 @@ pub struct BrokerAuthSession {
     /// Linked FerrisKey auth session ID (if initiated from existing auth flow)
     pub auth_session_id: Option<Uuid>,
 
+    /// Set when this session re-authenticates a signed-in user instead of opening a login
+    pub reauthentication: Option<Reauthentication>,
+
     /// Session creation timestamp
     pub created_at: DateTime<Utc>,
 
     /// Session expiration timestamp
     pub expires_at: DateTime<Utc>,
+}
+
+/// The signed-in user, and their session, that a re-authentication is for
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Reauthentication {
+    pub user_id: Uuid,
+    pub session_id: Uuid,
 }
 
 /// Parameters for creating a new BrokerAuthSession
@@ -96,6 +106,7 @@ impl BrokerAuthSession {
             code_challenge: params.code_challenge,
             code_challenge_method: params.code_challenge_method,
             auth_session_id: params.auth_session_id,
+            reauthentication: None,
             created_at: now,
             expires_at: now + Duration::minutes(10),
         }

@@ -856,3 +856,331 @@ fn an_already_linked_account_is_refused_once_a_hosted_domain_is_set() {
             .await;
     });
 }
+
+struct Federated {
+    alias: String,
+    provider_id: Uuid,
+    user_id: Uuid,
+    token: String,
+}
+
+impl Harness {
+    /// Signs `subject` in to the console through a new provider.
+    async fn federated_user(&self, server: &TestServer, subject: &str) -> Federated {
+        const VERIFIER: &str = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+        const CHALLENGE: &str = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+
+        let (alias, provider_id) = self.provider(server).await;
+        let redirect_uri = format!(
+            "http://localhost:5555/realms/{}/authentication/callback",
+            self.realm
+        );
+        let started = server
+            .get(&self.path(&format!("/broker/{alias}/login")))
+            .add_query_param("client_id", "ferriskey-admin")
+            .add_query_param("redirect_uri", &redirect_uri)
+            .add_query_param("scope", "openid")
+            .add_query_param("code_challenge", CHALLENGE)
+            .add_query_param("code_challenge_method", "S256")
+            .await;
+        assert_eq!(started.status_code(), 302, "{}", started.text());
+        let state = query_of(&location_of(&started), "state");
+        let code = self.idp.offer(subject, json!({}), json!({}));
+        let callback = self.callback(server, &alias, &started, &code, &state).await;
+        let exchanged = server
+            .post(&self.path("/protocol/openid-connect/token"))
+            .form(&[
+                ("grant_type", "authorization_code"),
+                ("client_id", "ferriskey-admin"),
+                ("code", &query_of(&location_of(&callback), "code")),
+                ("redirect_uri", &redirect_uri),
+                ("code_verifier", VERIFIER),
+            ])
+            .await;
+        assert_eq!(exchanged.status_code(), 200, "{}", exchanged.text());
+
+        Federated {
+            user_id: self.user_of(provider_id, subject).await,
+            token: exchanged.json::<Value>()["access_token"]
+                .as_str()
+                .expect("access_token")
+                .to_string(),
+            alias,
+            provider_id,
+        }
+    }
+
+    async fn callback(
+        &self,
+        server: &TestServer,
+        alias: &str,
+        started: &TestResponse,
+        code: &str,
+        state: &str,
+    ) -> TestResponse {
+        server
+            .get(&self.path(&format!("/broker/{alias}/endpoint")))
+            .add_query_param("code", code)
+            .add_query_param("state", state)
+            .add_cookie(started.cookie("FERRISKEY_BROKER"))
+            .await
+    }
+
+    async fn start_reauthentication(&self, server: &TestServer, user: &Federated) -> TestResponse {
+        server
+            .post(&self.path(&format!("/broker/{}/reauthenticate", user.alias)))
+            .authorization_bearer(&user.token)
+            .await
+    }
+
+    /// Runs a re-authentication in which the provider signs in `subject` with
+    /// `claims`, and returns the fragment the console is sent back with.
+    async fn reauthenticate(
+        &self,
+        server: &TestServer,
+        user: &Federated,
+        subject: &str,
+        mut claims: Value,
+    ) -> String {
+        let started = self.start_reauthentication(server, user).await;
+        assert_eq!(started.status_code(), 200, "{}", started.text());
+        let url = authorization_url_of(&started);
+        claims["nonce"] = json!(query_of(&url, "nonce"));
+        let code = self.idp.offer(subject, claims, json!({}));
+        let returned = self
+            .callback(
+                server,
+                &user.alias,
+                &started,
+                &code,
+                &query_of(&url, "state"),
+            )
+            .await;
+        assert_eq!(returned.status_code(), 302, "{}", returned.text());
+        assert!(
+            returned.maybe_cookie("FERRISKEY_SSO").is_none(),
+            "a re-authentication must not open a login"
+        );
+
+        let location = location_of(&returned);
+        let (page, fragment) = location.split_once('#').expect("fragment");
+        assert_eq!(
+            page,
+            format!(
+                "http://localhost:5555/realms/{}/account/security",
+                self.realm
+            )
+        );
+        fragment.to_string()
+    }
+
+    async fn start_otp(&self, server: &TestServer, token: &str, elevation: &str) -> TestResponse {
+        server
+            .post(&self.path("/users/me/mfa/otp"))
+            .authorization_bearer(token)
+            .json(&json!({ "elevation_id": elevation }))
+            .await
+    }
+
+    async fn elevations(&self, user_id: Uuid) -> i64 {
+        sqlx::query_scalar("SELECT COUNT(*) FROM account_elevations WHERE user_id = $1")
+            .bind(user_id)
+            .fetch_one(&self.pool)
+            .await
+            .expect("count elevations")
+    }
+
+    async fn reauthentication_providers(&self, server: &TestServer, token: &str) -> Value {
+        let listed = server
+            .get(&self.path("/broker/reauthentication-providers"))
+            .authorization_bearer(token)
+            .await;
+        assert_eq!(listed.status_code(), 200, "{}", listed.text());
+        listed.json()
+    }
+}
+
+fn location_of(response: &TestResponse) -> String {
+    response
+        .headers()
+        .get("location")
+        .and_then(|value| value.to_str().ok())
+        .expect("Location header")
+        .to_string()
+}
+
+fn authorization_url_of(started: &TestResponse) -> String {
+    started.json::<Value>()["authorization_url"]
+        .as_str()
+        .expect("authorization_url")
+        .to_string()
+}
+
+fn query_of(url: &str, name: &str) -> String {
+    url.split_once('?')
+        .and_then(|(_, query)| {
+            query.split('&').find_map(|pair| {
+                pair.split_once('=')
+                    .filter(|(key, _)| *key == name)
+                    .map(|(_, value)| value)
+            })
+        })
+        .map(|value| urlencoding::decode(value).expect("utf-8").into_owned())
+        .unwrap_or_else(|| panic!("no {name} in {url}"))
+}
+
+fn fresh() -> Value {
+    json!({ "auth_time": Utc::now().timestamp() })
+}
+
+#[test]
+#[ignore = "requires PostgreSQL — run with: cargo test -p ferriskey-api --test idp_mapper_broker_test -- --ignored"]
+fn a_fresh_provider_sign_in_lets_a_federated_account_set_up_an_authenticator_and_a_passkey() {
+    let h = harness();
+    rt().block_on(async {
+        let server = h.server();
+        let user = h.federated_user(&server, "reauth-ok").await;
+        assert_eq!(
+            h.reauthentication_providers(&server, &user.token).await,
+            json!([{ "alias": user.alias, "display_name": "Fake upstream" }])
+        );
+
+        let started = h.start_reauthentication(&server, &user).await;
+        let url = authorization_url_of(&started);
+        assert_eq!(query_of(&url, "prompt"), "login");
+        assert_eq!(query_of(&url, "max_age"), "0");
+
+        let fragment = h.reauthenticate(&server, &user, "reauth-ok", fresh()).await;
+        let elevation = query_of(&format!("?{fragment}"), "elevation_id");
+
+        let otp = h.start_otp(&server, &user.token, &elevation).await;
+        assert_eq!(otp.status_code(), 200, "{}", otp.text());
+        let passkey = server
+            .post(&h.path("/users/me/passkeys/options"))
+            .authorization_bearer(&user.token)
+            .json(&json!({ "elevation_id": elevation }))
+            .await;
+        assert_eq!(passkey.status_code(), 200, "{}", passkey.text());
+    });
+}
+
+#[test]
+#[ignore = "requires PostgreSQL — run with: cargo test -p ferriskey-api --test idp_mapper_broker_test -- --ignored"]
+fn a_provider_that_does_not_prove_a_fresh_sign_in_mints_no_elevation() {
+    let h = harness();
+    rt().block_on(async {
+        let server = h.server();
+        let user = h.federated_user(&server, "reauth-stale").await;
+        let an_hour_ago = (Utc::now() - Duration::hours(1)).timestamp();
+
+        for claims in [json!({}), json!({ "auth_time": an_hour_ago })] {
+            let fragment = h
+                .reauthenticate(&server, &user, "reauth-stale", claims)
+                .await;
+            assert_eq!(fragment, "reauth_error=idp_sign_in_not_fresh");
+        }
+        assert_eq!(h.elevations(user.user_id).await, 0);
+    });
+}
+
+#[test]
+#[ignore = "requires PostgreSQL — run with: cargo test -p ferriskey-api --test idp_mapper_broker_test -- --ignored"]
+fn signing_in_as_someone_else_mints_no_elevation_and_creates_no_account() {
+    let h = harness();
+    rt().block_on(async {
+        let server = h.server();
+        let user = h.federated_user(&server, "reauth-owner").await;
+
+        let fragment = h
+            .reauthenticate(&server, &user, "reauth-stranger", fresh())
+            .await;
+
+        assert_eq!(fragment, "reauth_error=idp_account_mismatch");
+        assert_eq!(h.elevations(user.user_id).await, 0);
+        let links: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM identity_provider_links WHERE identity_provider_id = $1",
+        )
+        .bind(user.provider_id)
+        .fetch_one(&h.pool)
+        .await
+        .expect("count links");
+        assert_eq!(links, 1, "the stranger must not be linked or registered");
+    });
+}
+
+#[test]
+#[ignore = "requires PostgreSQL — run with: cargo test -p ferriskey-api --test idp_mapper_broker_test -- --ignored"]
+fn a_reauthentication_is_bound_to_its_browser_and_answered_once() {
+    let h = harness();
+    rt().block_on(async {
+        let server = h.server();
+        let user = h.federated_user(&server, "reauth-bound").await;
+        let started = h.start_reauthentication(&server, &user).await;
+        let url = authorization_url_of(&started);
+        let state = query_of(&url, "state");
+        let mut claims = fresh();
+        claims["nonce"] = json!(query_of(&url, "nonce"));
+        let code = h.idp.offer("reauth-bound", claims, json!({}));
+
+        let elsewhere = h
+            .server()
+            .get(&h.path(&format!("/broker/{}/endpoint", user.alias)))
+            .add_query_param("code", &code)
+            .add_query_param("state", &state)
+            .await;
+        assert_eq!(elsewhere.status_code(), 400, "{}", elsewhere.text());
+        assert_eq!(h.elevations(user.user_id).await, 0);
+
+        let first = h
+            .callback(&server, &user.alias, &started, &code, &state)
+            .await;
+        assert!(location_of(&first).contains("#elevation_id="));
+        let replayed = h
+            .callback(&server, &user.alias, &started, &code, &state)
+            .await;
+        assert_eq!(replayed.status_code(), 400, "{}", replayed.text());
+        assert_eq!(h.elevations(user.user_id).await, 1);
+    });
+}
+
+#[test]
+#[ignore = "requires PostgreSQL — run with: cargo test -p ferriskey-api --test idp_mapper_broker_test -- --ignored"]
+fn an_account_with_a_local_password_cannot_reauthenticate_at_a_provider() {
+    let h = harness();
+    rt().block_on(async {
+        let server = h.server();
+        let user = h.federated_user(&server, "reauth-password").await;
+        sqlx::query(
+            "INSERT INTO credentials (id, credential_type, user_id, secret_data, credential_data, \
+             created_at, updated_at, temporary) \
+             SELECT $1, credential_type, $2, secret_data, credential_data, now(), now(), false \
+             FROM credentials WHERE credential_type = 'password' LIMIT 1",
+        )
+        .bind(Uuid::new_v4())
+        .bind(user.user_id)
+        .execute(&h.pool)
+        .await
+        .expect("give the account a password");
+
+        assert_eq!(
+            h.reauthentication_providers(&server, &user.token).await,
+            json!([])
+        );
+        let refused = h.start_reauthentication(&server, &user).await;
+        assert_eq!(refused.status_code(), 403, "{}", refused.text());
+    });
+}
+
+#[test]
+#[ignore = "requires PostgreSQL — run with: cargo test -p ferriskey-api --test idp_mapper_broker_test -- --ignored"]
+fn a_provider_the_account_is_not_linked_to_cannot_reauthenticate_it() {
+    let h = harness();
+    rt().block_on(async {
+        let server = h.server();
+        let mut user = h.federated_user(&server, "reauth-unlinked").await;
+        user.alias = h.provider(&server).await.0;
+
+        let refused = h.start_reauthentication(&server, &user).await;
+        assert_eq!(refused.status_code(), 404, "{}", refused.text());
+    });
+}

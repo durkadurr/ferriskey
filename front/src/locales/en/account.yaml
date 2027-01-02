@@ -82,6 +82,9 @@ reauth:
   description: Enter your password, or a code from your authenticator, to continue.
   # Shown when the operation touches a credential, where a code alone is not enough.
   description_password: Enter your password to continue. This operation changes how you sign in, so a code from your authenticator is not enough on its own.
+  description_provider: Sign in again with your identity provider to continue. You will come back to this page.
+  continue_with: Continue with {{name}}
+  confirmed: Identity confirmed. You can now change how you sign in.
   password_label: Password
   otp_label: Authenticator code
   switch_to_otp: Use a code from my authenticator instead

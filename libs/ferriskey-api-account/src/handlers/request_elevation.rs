@@ -31,7 +31,7 @@ pub struct ElevationResponse {
     path = "/me/reauthenticate",
     tag = "account",
     summary = "Re-authenticate to unlock sensitive account operations",
-    description = "Verifies a credential the caller already holds and returns a short-lived elevation bound to the caller's session. Every sensitive account operation requires one. Supply exactly one of `password` or `otp_code`. Anything that adds, replaces or removes a sign-in credential requires the elevation to have been proved with a password — a second factor must not be able to rotate the factors, including itself. Changing the password is the exception: it verifies the current password in the body, which is the same proof.",
+    description = "Verifies a credential the caller already holds and returns a short-lived elevation bound to the caller's session. Every sensitive account operation requires one. Supply exactly one of `password` or `otp_code`. Anything that adds, replaces or removes a sign-in credential requires the elevation to have been proved with a password or at the identity provider — a second factor must not be able to rotate the factors, including itself. An account without a local password proves itself at its identity provider instead, through `POST /broker/{alias}/reauthenticate`. Changing the password is the exception: it verifies the current password in the body, which is the same proof.",
     params(
         ("realm_name" = String, Path, description = "Realm name"),
     ),

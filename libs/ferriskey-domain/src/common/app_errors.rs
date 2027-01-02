@@ -365,6 +365,12 @@ pub enum CoreError {
     #[error("Invalid ID token")]
     InvalidIdToken,
 
+    #[error("The identity provider did not prove a fresh sign-in")]
+    IdpSignInNotFresh,
+
+    #[error("The identity provider authenticated another account")]
+    IdpAccountMismatch,
+
     #[error("Missing authorization code")]
     MissingAuthorizationCode,
 
@@ -645,6 +651,8 @@ impl CoreError {
             CoreError::HostedDomainNotAllowed => "hosted_domain_not_allowed",
             CoreError::LinkNotFound => "link_not_found",
             CoreError::InvalidIdToken => "invalid_id_token",
+            CoreError::IdpSignInNotFresh => "idp_sign_in_not_fresh",
+            CoreError::IdpAccountMismatch => "idp_account_mismatch",
             CoreError::MissingAuthorizationCode => "missing_authorization_code",
             CoreError::InvalidAuthorizationCode => "invalid_authorization_code",
             CoreError::PkceRequired => "pkce_required",
@@ -1004,6 +1012,8 @@ mod tests {
             ),
             (CoreError::LinkNotFound, "link_not_found"),
             (CoreError::InvalidIdToken, "invalid_id_token"),
+            (CoreError::IdpSignInNotFresh, "idp_sign_in_not_fresh"),
+            (CoreError::IdpAccountMismatch, "idp_account_mismatch"),
             (
                 CoreError::MissingAuthorizationCode,
                 "missing_authorization_code",
@@ -1170,7 +1180,7 @@ mod tests {
 
     #[test]
     fn reason_codes_cover_every_variant() {
-        assert_eq!(every_variant_with_expected_reason().len(), 158);
+        assert_eq!(every_variant_with_expected_reason().len(), 160);
     }
 
     #[test]

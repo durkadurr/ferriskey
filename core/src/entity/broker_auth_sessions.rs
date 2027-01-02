@@ -24,11 +24,13 @@ pub struct Model {
     pub nonce: Option<String>,
     pub broker_state: String,
     pub code_verifier: Option<String>,
-    pub code_challenge: Option<String>,
-    pub code_challenge_method: Option<String>,
     pub auth_session_id: Option<Uuid>,
     pub created_at: DateTimeWithTimeZone,
     pub expires_at: DateTimeWithTimeZone,
+    pub code_challenge: Option<String>,
+    pub code_challenge_method: Option<String>,
+    pub reauth_user_id: Option<Uuid>,
+    pub reauth_session_id: Option<Uuid>,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveColumn)]
@@ -44,11 +46,13 @@ pub enum Column {
     Nonce,
     BrokerState,
     CodeVerifier,
-    CodeChallenge,
-    CodeChallengeMethod,
     AuthSessionId,
     CreatedAt,
     ExpiresAt,
+    CodeChallenge,
+    CodeChallengeMethod,
+    ReauthUserId,
+    ReauthSessionId,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DerivePrimaryKey)]
@@ -69,6 +73,7 @@ pub enum Relation {
     Clients,
     IdentityProviders,
     Realms,
+    Users,
 }
 
 impl ColumnTrait for Column {
@@ -86,11 +91,13 @@ impl ColumnTrait for Column {
             Self::Nonce => ColumnType::Text.def().null(),
             Self::BrokerState => ColumnType::String(StringLen::N(255u32)).def().unique(),
             Self::CodeVerifier => ColumnType::String(StringLen::N(255u32)).def().null(),
-            Self::CodeChallenge => ColumnType::Text.def().null(),
-            Self::CodeChallengeMethod => ColumnType::Text.def().null(),
             Self::AuthSessionId => ColumnType::Uuid.def().null(),
             Self::CreatedAt => ColumnType::TimestampWithTimeZone.def(),
             Self::ExpiresAt => ColumnType::TimestampWithTimeZone.def(),
+            Self::CodeChallenge => ColumnType::Text.def().null(),
+            Self::CodeChallengeMethod => ColumnType::Text.def().null(),
+            Self::ReauthUserId => ColumnType::Uuid.def().null(),
+            Self::ReauthSessionId => ColumnType::Uuid.def().null(),
         }
     }
 }
@@ -113,6 +120,10 @@ impl RelationTrait for Relation {
             Self::Realms => Entity::belongs_to(super::realms::Entity)
                 .from(Column::RealmId)
                 .to(super::realms::Column::Id)
+                .into(),
+            Self::Users => Entity::belongs_to(super::users::Entity)
+                .from(Column::ReauthUserId)
+                .to(super::users::Column::Id)
                 .into(),
         }
     }
@@ -139,6 +150,12 @@ impl Related<super::identity_providers::Entity> for Entity {
 impl Related<super::realms::Entity> for Entity {
     fn to() -> RelationDef {
         Relation::Realms.def()
+    }
+}
+
+impl Related<super::users::Entity> for Entity {
+    fn to() -> RelationDef {
+        Relation::Users.def()
     }
 }
 

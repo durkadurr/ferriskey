@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -9,16 +9,20 @@ import {
   useDeleteOwnPasskey,
   useDisableOwnOtp,
   useGetOwnCredentials,
+  useGetReauthenticationProviders,
   useStartOwnOtpEnrollment,
   useStartOwnPasskeyRegistration,
+  useStartProviderReauthentication,
 } from '@/api/account-security.api'
 import { useGetOwnProfile } from '@/api/user.api'
 import { usePublicPasswordPolicy } from '@/api/password-policy.api'
 import { apiErrorMessage } from '@/lib/api-error'
+import { followServerRedirect } from '@/lib/follow-server-redirect'
 import { isWebAuthnAvailable, startRegistration } from '@/lib/webauthn'
 import type { RouterParams } from '@/routes/router'
 import type { OtpEnrollment, PasskeySummary } from '../ui/page-account-security'
 import PageAccountSecurity from '../ui/page-account-security'
+import { readReauthenticationReturn } from './reauthentication-return'
 import { useElevation } from './use-elevation'
 
 const PASSWORD = 'password'
@@ -32,9 +36,30 @@ export default function PageAccountSecurityFeature() {
 
   const { data: profileResponse, isLoading } = useGetOwnProfile({ realm })
   const { data: credentialsResponse } = useGetOwnCredentials({ realm })
+  const { data: providers = [] } = useGetReauthenticationProviders({ realm })
   const { data: policy } = usePublicPasswordPolicy(realm)
 
   const elevation = useElevation(realm)
+  const { adopt } = elevation
+
+  useEffect(() => {
+    const returned = readReauthenticationReturn(window.location.hash)
+    if (!returned) return
+
+    window.history.replaceState(
+      window.history.state,
+      '',
+      window.location.pathname + window.location.search
+    )
+
+    if ('refusal' in returned) {
+      toast.error(apiErrorMessage({ reason: returned.refusal }))
+      return
+    }
+
+    adopt(returned.elevationId, returned.expiresAt)
+    toast.success(t('reauth.confirmed'))
+  }, [adopt, t])
 
   const { mutateAsync: changePassword, isPending: isChangingPassword } = useChangeOwnPassword()
   const { mutateAsync: startOtp } = useStartOwnOtpEnrollment()
@@ -44,6 +69,8 @@ export default function PageAccountSecurityFeature() {
   const { mutateAsync: confirmPasskey, isPending: isConfirmingPasskey } =
     useConfirmOwnPasskeyRegistration()
   const { mutateAsync: deletePasskey } = useDeleteOwnPasskey()
+  const { mutate: startProviderReauthentication, isPending: isLeavingForProvider } =
+    useStartProviderReauthentication()
 
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -71,6 +98,15 @@ export default function PageAccountSecurityFeature() {
   const path = { realm_name: realm }
 
   const fail = (caught: unknown) => toast.error(apiErrorMessage(caught))
+
+  const onUseProvider = (alias: string) =>
+    startProviderReauthentication(
+      { path: { realm_name: realm, alias } },
+      {
+        onSuccess: ({ authorization_url }) => followServerRedirect(authorization_url),
+        onError: fail,
+      }
+    )
 
   const onChangePassword = () => {
     setPasswordError(undefined)
@@ -221,9 +257,11 @@ export default function PageAccountSecurityFeature() {
       onDeletePasskey={onDeletePasskey}
       reauth={{
         open: elevation.isOpen,
-        isSubmitting: elevation.isSubmitting,
+        isSubmitting: elevation.isSubmitting || isLeavingForProvider,
         error: elevation.error,
         requiresPassword: elevation.requiresPassword,
+        providers,
+        onUseProvider,
         onSubmit: (proof) => void elevation.submit(proof),
         onCancel: elevation.cancel,
       }}

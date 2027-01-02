@@ -49,6 +49,50 @@ pub const ELEVATION_TTL_MINUTES: i64 = 5;
 pub const OTP_ENROLLMENT_TTL_MINUTES: i64 = 10;
 pub const PASSKEY_REGISTRATION_TTL_MINUTES: i64 = 5;
 
+/// Loads the user behind `identity`, refusing one who may not touch their own
+/// account security.
+pub(crate) async fn active_caller<RR: RealmRepository, UR: UserRepository>(
+    realms: &RR,
+    users: &UR,
+    identity: &Identity,
+    realm_name: &str,
+) -> Result<(RealmScope, Scoped<User>), CoreError> {
+    if !identity.is_regular_user() {
+        return Err(CoreError::Forbidden("is not user".to_string()));
+    }
+
+    let scope = RealmScope::resolve(realms, realm_name).await?;
+    let user = active_user(users, identity.id(), &scope).await?;
+
+    Ok((scope, user))
+}
+
+pub(crate) async fn active_user<UR: UserRepository>(
+    users: &UR,
+    user_id: Uuid,
+    scope: &RealmScope,
+) -> Result<Scoped<User>, CoreError> {
+    let user = users.get_by_id(user_id).await?.in_realm(scope)?;
+
+    if !user.get().enabled {
+        return Err(CoreError::UserDisabled);
+    }
+
+    if user
+        .get()
+        .locked_until
+        .is_some_and(|until| until > Utc::now())
+    {
+        warn!(
+            user_id = %user.get().id,
+            "Refused an account security operation: the account is locked"
+        );
+        return Err(CoreError::AccountLocked);
+    }
+
+    Ok(user)
+}
+
 #[derive(Clone, Debug)]
 pub struct AccountSecurityServiceImpl<CR, H, UR, RR, PPR, OER, URR, ER, OSR, URA, PRR, SER>
 where
@@ -131,35 +175,13 @@ where
         identity: &Identity,
         realm_name: &str,
     ) -> Result<(RealmScope, Scoped<User>), CoreError> {
-        if !identity.is_regular_user() {
-            return Err(CoreError::Forbidden("is not user".to_string()));
-        }
-
-        let scope = RealmScope::resolve(self.realm_repository.as_ref(), realm_name).await?;
-
-        let user = self
-            .user_repository
-            .get_by_id(identity.id())
-            .await?
-            .in_realm(&scope)?;
-
-        if !user.get().enabled {
-            return Err(CoreError::UserDisabled);
-        }
-
-        if user
-            .get()
-            .locked_until
-            .is_some_and(|until| until > Utc::now())
-        {
-            warn!(
-                user_id = %user.get().id,
-                "Refused an account security operation: the account is locked"
-            );
-            return Err(CoreError::AccountLocked);
-        }
-
-        Ok((scope, user))
+        active_caller(
+            self.realm_repository.as_ref(),
+            self.user_repository.as_ref(),
+            identity,
+            realm_name,
+        )
+        .await
     }
 
     async fn claim_elevation(
@@ -683,7 +705,7 @@ where
         let (challenge, registration) = webauthn
             .start_passkey_registration(
                 target,
-                user.get().email.as_deref().unwrap_or(""),
+                user.get().email.as_deref().unwrap_or(&user.get().username),
                 &user.get().username,
                 (!known.is_empty()).then_some(known),
             )

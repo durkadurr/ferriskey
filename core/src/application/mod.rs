@@ -1043,6 +1043,8 @@ pub async fn create_service_with_secrets(
             sso_session.clone(),
             identity_provider_mapper.clone(),
             security_event.clone(),
+            credential.clone(),
+            elevation.clone(),
             flow_recorder.clone(),
         ),
         client_scope_service: ClientScopeServiceImpl::new(

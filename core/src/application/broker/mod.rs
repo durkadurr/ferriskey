@@ -3,8 +3,10 @@ use crate::{
     domain::{
         abyss::identity_provider::broker::{
             self, BrokerCallbackInput, BrokerCallbackOutput, BrokerLoginOutput, BrokerService,
-            BrokeredUserInfo, OAuthProviderConfig, OAuthTokenResponse,
+            BrokeredUserInfo, OAuthProviderConfig, OAuthTokenResponse, ReauthenticationInput,
+            ReauthenticationProvider,
         },
+        authentication::value_objects::Identity,
         common::entities::app_errors::CoreError,
     },
 };
@@ -33,5 +35,25 @@ impl BrokerService for ApplicationService {
         input: broker::BrokerLoginInput,
     ) -> Result<BrokerLoginOutput, CoreError> {
         self.broker_service.initiate_login(input).await
+    }
+
+    async fn list_reauthentication_providers(
+        &self,
+        identity: Identity,
+        realm_name: String,
+    ) -> Result<Vec<ReauthenticationProvider>, CoreError> {
+        self.broker_service
+            .list_reauthentication_providers(identity, realm_name)
+            .await
+    }
+
+    async fn initiate_reauthentication(
+        &self,
+        identity: Identity,
+        input: ReauthenticationInput,
+    ) -> Result<BrokerLoginOutput, CoreError> {
+        self.broker_service
+            .initiate_reauthentication(identity, input)
+            .await
     }
 }

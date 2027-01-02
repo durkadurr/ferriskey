@@ -32,6 +32,21 @@ export const useRequestElevation = () => {
   })
 }
 
+export const useGetReauthenticationProviders = ({ realm }: BaseQuery) => {
+  return useQuery({
+    ...window.tanstackApi.get('/realms/{realm_name}/broker/reauthentication-providers', {
+      path: { realm_name: realm || 'master' },
+    }).queryOptions,
+  })
+}
+
+export const useStartProviderReauthentication = () => {
+  return useMutation({
+    ...window.tanstackApi.mutation('post', '/realms/{realm_name}/broker/{alias}/reauthenticate')
+      .mutationOptions,
+  })
+}
+
 export const useChangeOwnPassword = () => {
   return useMutation({
     ...window.tanstackApi.mutation('put', '/realms/{realm_name}/users/me/password').mutationOptions,

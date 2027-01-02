@@ -4,6 +4,7 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use crate::identity_provider::IdentityProvider;
+use ferriskey_domain::auth::Identity;
 use ferriskey_domain::common::app_errors::CoreError;
 use ferriskey_domain::realm::scope::{Scoped, Unscoped};
 use ferriskey_domain::user::entities::User;
@@ -12,7 +13,7 @@ use super::entities::{BrokerAuthSession, IdentityProviderLink};
 use super::value_objects::{
     BrokerCallbackInput, BrokerCallbackOutput, BrokerLoginInput, BrokerLoginOutput,
     BrokeredUserInfo, CreateBrokerAuthSessionRequest, CreateIdentityProviderLinkRequest,
-    OAuthProviderConfig, OAuthTokenResponse,
+    OAuthProviderConfig, OAuthTokenResponse, ReauthenticationInput, ReauthenticationProvider,
 };
 
 /// Repository trait for BrokerAuthSession persistence
@@ -141,6 +142,22 @@ pub trait BrokerService: Send + Sync {
         &self,
         input: BrokerCallbackInput,
     ) -> impl Future<Output = Result<BrokerCallbackOutput, CoreError>> + Send;
+
+    /// Lists the linked providers the caller can re-authenticate with. Empty for
+    /// an account with a local password, which re-authenticates with that.
+    fn list_reauthentication_providers(
+        &self,
+        identity: Identity,
+        realm_name: String,
+    ) -> impl Future<Output = Result<Vec<ReauthenticationProvider>, CoreError>> + Send;
+
+    /// Starts a fresh sign-in of the caller at a linked provider. The callback
+    /// mints an account elevation.
+    fn initiate_reauthentication(
+        &self,
+        identity: Identity,
+        input: ReauthenticationInput,
+    ) -> impl Future<Output = Result<BrokerLoginOutput, CoreError>> + Send;
 
     /// Extracts user info from OAuth tokens
     fn extract_user_info(

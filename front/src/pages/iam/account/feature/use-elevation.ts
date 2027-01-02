@@ -14,7 +14,7 @@ export type ElevatedAction = (elevationId: string) => Promise<unknown>
 interface LiveElevation {
   id: string
   expiresAt: number
-  provedWithPassword: boolean
+  isPrimary: boolean
 }
 
 export interface ElevationState {
@@ -24,6 +24,7 @@ export interface ElevationState {
   requiresPassword: boolean
   run: (action: ElevatedAction, options?: { requiresPassword?: boolean }) => Promise<void>
   submit: (proof: ElevationProof) => Promise<void>
+  adopt: (elevationId: string, expiresAt: number) => void
   cancel: () => void
   forget: () => void
 }
@@ -48,7 +49,7 @@ export function useElevation(realm: string): ElevationState {
     const live = elevation.current
     if (!live) return null
     if (live.expiresAt - EXPIRY_MARGIN_MS <= Date.now()) return null
-    if (needsPassword && !live.provedWithPassword) return null
+    if (needsPassword && !live.isPrimary) return null
     return live
   }, [])
 
@@ -112,7 +113,7 @@ export function useElevation(realm: string): ElevationState {
       elevation.current = {
         id: granted.elevation_id,
         expiresAt: new Date(granted.expires_at).getTime(),
-        provedWithPassword: 'password' in proof,
+        isPrimary: 'password' in proof,
       }
 
       const waiting = pending.current
@@ -132,6 +133,11 @@ export function useElevation(realm: string): ElevationState {
     [realm, requestElevation]
   )
 
+  /** Takes an elevation granted outside the dialog, by an identity provider. */
+  const adopt = useCallback((elevationId: string, expiresAt: number) => {
+    elevation.current = { id: elevationId, expiresAt, isPrimary: true }
+  }, [])
+
   const cancel = useCallback(() => {
     const waiting = pending.current
     pending.current = null
@@ -144,5 +150,5 @@ export function useElevation(realm: string): ElevationState {
     elevation.current = null
   }, [])
 
-  return { isOpen, isSubmitting, error, requiresPassword, run, submit, cancel, forget }
+  return { isOpen, isSubmitting, error, requiresPassword, run, submit, adopt, cancel, forget }
 }

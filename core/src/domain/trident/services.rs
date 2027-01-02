@@ -1053,7 +1053,7 @@ where
         let (ccr, pr) = webauthn
             .start_passkey_registration(
                 user.id,
-                user.email.as_deref().unwrap_or(""),
+                user.email.as_deref().unwrap_or(&user.username),
                 &user.username,
                 credentials,
             )

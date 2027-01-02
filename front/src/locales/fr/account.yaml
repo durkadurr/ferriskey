@@ -86,6 +86,9 @@ reauth:
   description: Saisissez votre mot de passe, ou un code de votre application d'authentification, pour continuer.
   # Affiché lorsque l'opération touche un identifiant, où un code seul ne suffit pas.
   description_password: Saisissez votre mot de passe pour continuer. Cette opération modifie votre façon de vous connecter, donc un code de votre application d'authentification ne suffit pas à lui seul.
+  description_provider: Reconnectez-vous auprès de votre fournisseur d'identité pour continuer. Vous reviendrez sur cette page.
+  continue_with: Continuer avec {{name}}
+  confirmed: Identité confirmée. Vous pouvez maintenant modifier votre façon de vous connecter.
   password_label: Mot de passe
   otp_label: Code d'authentification
   switch_to_otp: Utiliser plutôt un code de mon application d'authentification

@@ -90,6 +90,9 @@ reauth:
   title: 确认是您本人
   description: 请输入密码，或输入验证器应用中的验证码以继续。
   description_password: 请输入密码以继续。此操作会更改您的登录方式，仅凭验证器验证码不足以完成。
+  description_provider: 请通过您的身份提供商重新登录以继续。完成后您将返回此页面。
+  continue_with: 使用 {{name}} 继续
+  confirmed: 身份已确认。您现在可以更改登录方式。
   password_label: 密码
   otp_label: 验证器验证码
   switch_to_otp: 改用验证器应用中的验证码

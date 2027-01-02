@@ -8,16 +8,22 @@ use ferriskey_compass::{
     recorder::FlowRecorder,
     value_objects::StepOutcome,
 };
+use ferriskey_domain::auth::Identity;
+use ferriskey_domain::credential::ports::CredentialRepository;
+use ferriskey_domain::elevation::entities::{Elevation, ElevationProofKind};
+use ferriskey_domain::elevation::ports::ElevationRepository;
+use ferriskey_security::crypto::password_check::has_local_password;
 use rand::RngExt;
 use sha2::{Digest, Sha256};
 use tracing::{error, instrument, warn};
 use uuid::Uuid;
 
 use crate::domain::abyss::identity_provider::broker::{
-    BrokerAuthSessionRepository, BrokerCallbackInput, BrokerCallbackOutput, BrokerLoginInput,
-    BrokerLoginOutput, BrokerService, BrokeredUserInfo, CreateBrokerAuthSessionRequest,
-    CreateIdentityProviderLinkRequest, IdentityProviderLink, IdentityProviderLinkRepository,
-    OAuthClient, OAuthProviderConfig, OAuthTokenResponse,
+    BrokerAuthSession, BrokerAuthSessionRepository, BrokerCallbackInput, BrokerCallbackOutput,
+    BrokerLoginInput, BrokerLoginOutput, BrokerService, BrokeredUserInfo,
+    CreateBrokerAuthSessionRequest, CreateIdentityProviderLinkRequest, IdentityProviderLink,
+    IdentityProviderLinkRepository, OAuthClient, OAuthProviderConfig, OAuthTokenResponse,
+    Reauthentication, ReauthenticationInput, ReauthenticationProvider,
 };
 use crate::domain::abyss::identity_provider::mapper::{
     AppliedPlan, EffectOutcome, FirstContact, IdentityProviderMapper,
@@ -25,6 +31,9 @@ use crate::domain::abyss::identity_provider::mapper::{
 };
 use crate::domain::abyss::identity_provider::{
     IdentityProvider, IdentityProviderId, IdentityProviderRepository,
+};
+use crate::domain::account_security::services::{
+    ELEVATION_TTL_MINUTES, active_caller, active_user,
 };
 use crate::domain::authentication::assurance::{AuthenticationFactor, VerifiedFactor};
 use crate::domain::authentication::entities::{
@@ -48,6 +57,9 @@ use crate::domain::user::entities::User;
 use crate::domain::user::ports::UserRepository;
 use crate::domain::user::value_objects::{CreateUserRequest, EmailReconciliation};
 
+/// Clock difference tolerated between FerrisKey and an identity provider.
+const AUTH_TIME_SKEW_SECS: i64 = 30;
+
 const ID_TOKEN_ALGORITHMS: &[jsonwebtoken::Algorithm] = &[
     jsonwebtoken::Algorithm::RS256,
     jsonwebtoken::Algorithm::RS384,
@@ -61,7 +73,7 @@ const ID_TOKEN_ALGORITHMS: &[jsonwebtoken::Algorithm] = &[
 
 /// Implementation of the BrokerService trait
 #[derive(Clone, Debug)]
-pub struct BrokerServiceImpl<RR, IR, BR, LR, CR, RUR, UR, ASR, OC, ADM, SSO, MR, SR>
+pub struct BrokerServiceImpl<RR, IR, BR, LR, CR, RUR, UR, ASR, OC, ADM, SSO, MR, SR, CRR, ER>
 where
     RR: RealmRepository,
     IR: IdentityProviderRepository,
@@ -76,6 +88,8 @@ where
     SSO: SsoSessionPort,
     MR: IdentityProviderMapperRepository,
     SR: SecurityEventRepository,
+    CRR: CredentialRepository,
+    ER: ElevationRepository,
 {
     realm_repository: Arc<RR>,
     identity_provider_repository: Arc<IR>,
@@ -90,6 +104,8 @@ where
     sso_session: Arc<SSO>,
     mapper_repository: Arc<MR>,
     security_event_repository: Arc<SR>,
+    credential_repository: Arc<CRR>,
+    elevation_repository: Arc<ER>,
     flow_recorder: FlowRecorder,
 }
 
@@ -123,8 +139,8 @@ fn evaluate_redirect_uri(allowed: &[String], redirect_uri: &str) -> Result<(), C
     }
 }
 
-impl<RR, IR, BR, LR, CR, RUR, UR, ASR, OC, ADM, SSO, MR, SR>
-    BrokerServiceImpl<RR, IR, BR, LR, CR, RUR, UR, ASR, OC, ADM, SSO, MR, SR>
+impl<RR, IR, BR, LR, CR, RUR, UR, ASR, OC, ADM, SSO, MR, SR, CRR, ER>
+    BrokerServiceImpl<RR, IR, BR, LR, CR, RUR, UR, ASR, OC, ADM, SSO, MR, SR, CRR, ER>
 where
     RR: RealmRepository,
     IR: IdentityProviderRepository,
@@ -139,6 +155,8 @@ where
     SSO: SsoSessionPort,
     MR: IdentityProviderMapperRepository,
     SR: SecurityEventRepository,
+    CRR: CredentialRepository,
+    ER: ElevationRepository,
 {
     #[allow(clippy::too_many_arguments)]
     pub fn new(
@@ -155,6 +173,8 @@ where
         sso_session: Arc<SSO>,
         mapper_repository: Arc<MR>,
         security_event_repository: Arc<SR>,
+        credential_repository: Arc<CRR>,
+        elevation_repository: Arc<ER>,
         flow_recorder: FlowRecorder,
     ) -> Self {
         Self {
@@ -171,6 +191,8 @@ where
             sso_session,
             mapper_repository,
             security_event_repository,
+            credential_repository,
+            elevation_repository,
             flow_recorder,
         }
     }
@@ -495,6 +517,177 @@ where
 
         verify_id_token_against_jwks(id_token, &jwks, issuer, &config.client_id, expected_nonce)
     }
+
+    /// Ends a re-authentication on the page that asked for it. The fragment holds
+    /// the elevation or the reason of the refusal, so neither reaches a server log.
+    async fn finish_reauthentication(
+        &self,
+        scope: &RealmScope,
+        broker_session: &Scoped<BrokerAuthSession>,
+        reauthentication: Reauthentication,
+        input: &BrokerCallbackInput,
+    ) -> Result<BrokerCallbackOutput, CoreError> {
+        self.broker_session_repository
+            .delete(broker_session)
+            .await?;
+
+        let session = broker_session.get();
+        let fragment = match self
+            .elevate_reauthenticated(scope, session, reauthentication, input)
+            .await
+        {
+            Ok(elevation) => format!(
+                "elevation_id={}&expires_at={}",
+                Uuid::from(elevation.id),
+                urlencoding::encode(&elevation.expires_at.to_rfc3339())
+            ),
+            Err(error) => {
+                warn!(user_id = %reauthentication.user_id, %error, "Refused a re-authentication at the identity provider");
+                self.record_refused_reauthentication(scope, reauthentication.user_id, &error)
+                    .await;
+                format!("reauth_error={}", error.reason())
+            }
+        };
+
+        Ok(BrokerCallbackOutput {
+            redirect_url: format!("{}#{fragment}", session.redirect_uri),
+            authorization_code: None,
+            user_id: reauthentication.user_id,
+            is_new_user: false,
+            client_id: session.client_id.to_string(),
+            browser_session_id: None,
+            sso_session: None,
+            login_action_token: None,
+        })
+    }
+
+    async fn elevate_reauthenticated(
+        &self,
+        scope: &RealmScope,
+        session: &BrokerAuthSession,
+        reauthentication: Reauthentication,
+        input: &BrokerCallbackInput,
+    ) -> Result<Elevation, CoreError> {
+        if let Some(error) = &input.error {
+            return Err(CoreError::IdpAuthenticationFailed(error.clone()));
+        }
+        let code = input
+            .code
+            .as_deref()
+            .ok_or(CoreError::MissingAuthorizationCode)?;
+        if session.is_expired() {
+            return Err(CoreError::BrokerSessionExpired);
+        }
+
+        let idp = self
+            .identity_provider_repository
+            .get_identity_provider_by_id(session.identity_provider_id.into())
+            .await?
+            .ok_or(CoreError::ProviderNotFound)?
+            .in_realm(scope)?;
+        if !idp.get().enabled {
+            return Err(CoreError::ProviderDisabled);
+        }
+
+        let user = active_user(
+            self.user_repository.as_ref(),
+            reauthentication.user_id,
+            scope,
+        )
+        .await?;
+        self.refuse_local_password(user.get().id).await?;
+
+        let config: OAuthProviderConfig = idp.get().config.clone().try_into()?;
+        let tokens = self
+            .oauth_client
+            .exchange_code(
+                &config.token_url,
+                code,
+                &callback_url(&input.base_url, scope.name(), &idp.get().alias),
+                &config.client_id,
+                &config.client_secret,
+                session.code_verifier.as_deref(),
+            )
+            .await?;
+        let id_token = tokens
+            .id_token
+            .as_deref()
+            .ok_or(CoreError::InvalidIdToken)?;
+        let claims = self
+            .verify_id_token(id_token, &config, session.nonce.as_deref())
+            .await?;
+
+        if !signed_in_since(&claims, session.created_at) {
+            return Err(CoreError::IdpSignInNotFresh);
+        }
+
+        let info = user_info_from_claims(claims, config.email_verified_claim())?;
+        if !config.accepts_hosted_domain(&info.claims) {
+            return Err(CoreError::HostedDomainNotAllowed);
+        }
+
+        let link = self
+            .link_repository
+            .get_by_provider_and_external_id(&idp, &info.subject)
+            .await?;
+        if link.is_none_or(|link| link.user_id != user.get().id) {
+            return Err(CoreError::IdpAccountMismatch);
+        }
+
+        self.elevation_repository
+            .start(
+                user.get().id,
+                scope.id(),
+                reauthentication.session_id,
+                ElevationProofKind::IdentityProvider,
+                Utc::now() + chrono::Duration::minutes(ELEVATION_TTL_MINUTES),
+            )
+            .await
+    }
+
+    /// An account with a local password proves itself with that password.
+    async fn refuse_local_password(&self, user_id: Uuid) -> Result<(), CoreError> {
+        if has_local_password(self.credential_repository.as_ref(), user_id).await? {
+            return Err(CoreError::PrimaryProofRequired);
+        }
+
+        Ok(())
+    }
+
+    async fn record_refused_reauthentication(
+        &self,
+        scope: &RealmScope,
+        user_id: Uuid,
+        error: &CoreError,
+    ) {
+        let event = SecurityEvent::new(
+            scope.id(),
+            SecurityEventType::LoginFailure,
+            EventStatus::Failure,
+            user_id,
+        )
+        .with_actor(user_id, ActorType::User)
+        .with_details(serde_json::json!({
+            "reason": "invalid_elevation_proof",
+            "error": error.reason(),
+        }));
+
+        if let Err(e) = self.security_event_repository.store_event(event).await {
+            warn!(%user_id, "Failed to record a refused re-authentication in the audit log: {e:?}");
+        }
+    }
+}
+
+fn callback_url(base_url: &str, realm_name: &str, alias: &str) -> String {
+    format!("{base_url}/realms/{realm_name}/broker/{alias}/endpoint")
+}
+
+/// Whether the provider signed the user in after `started_at`. A provider that
+/// omits `auth_time` may have answered from a session it already had.
+fn signed_in_since(claims: &serde_json::Value, started_at: DateTime<Utc>) -> bool {
+    claims["auth_time"]
+        .as_i64()
+        .is_some_and(|auth_time| auth_time >= started_at.timestamp() - AUTH_TIME_SKEW_SECS)
 }
 
 fn verify_id_token_against_jwks(
@@ -879,8 +1072,8 @@ where
     Ok(CodeIssue::Issued { sso_session })
 }
 
-impl<RR, IR, BR, LR, CR, RUR, UR, ASR, OC, ADM, SSO, MR, SR> BrokerService
-    for BrokerServiceImpl<RR, IR, BR, LR, CR, RUR, UR, ASR, OC, ADM, SSO, MR, SR>
+impl<RR, IR, BR, LR, CR, RUR, UR, ASR, OC, ADM, SSO, MR, SR, CRR, ER> BrokerService
+    for BrokerServiceImpl<RR, IR, BR, LR, CR, RUR, UR, ASR, OC, ADM, SSO, MR, SR, CRR, ER>
 where
     RR: RealmRepository,
     IR: IdentityProviderRepository,
@@ -895,6 +1088,8 @@ where
     SSO: SsoSessionPort,
     MR: IdentityProviderMapperRepository,
     SR: SecurityEventRepository,
+    CRR: CredentialRepository,
+    ER: ElevationRepository,
 {
     #[instrument(
         skip(self, input),
@@ -997,16 +1192,14 @@ where
             code_challenge: input.code_challenge.clone(),
             code_challenge_method: input.code_challenge_method.clone(),
             auth_session_id: resumed.as_ref().map(|session| session.id),
+            reauthentication: None,
             expires_at: broker_session_expiry(resumed.as_ref(), Utc::now()),
         };
 
         let broker_session = self.broker_session_repository.create(request).await?;
 
         // 8. Build IdP authorization URL
-        let callback_url = format!(
-            "{}/realms/{}/broker/{}/endpoint",
-            input.base_url, input.realm_name, input.alias
-        );
+        let callback_url = callback_url(&input.base_url, &input.realm_name, &input.alias);
 
         let authorization_url = self.build_authorization_url(
             &oauth_config,
@@ -1046,6 +1239,12 @@ where
         if input.initiated_session_id != Some(broker_session.get().id) {
             warn!("refused a broker callback: this browser did not start the login");
             return Err(CoreError::BrokerSessionNotFound);
+        }
+
+        if let Some(reauthentication) = broker_session.get().reauthentication {
+            return self
+                .finish_reauthentication(&scope, &broker_session, reauthentication, &input)
+                .await;
         }
 
         // 1. Handle IdP errors - redirect to client with error
@@ -1125,12 +1324,7 @@ where
         );
 
         // 6. Exchange authorization code for tokens (IdP callback)
-        let callback_url = format!(
-            "{}/realms/{}/broker/{}/endpoint",
-            input.base_url,
-            scope.name(),
-            idp.get().alias
-        );
+        let callback_url = callback_url(&input.base_url, scope.name(), &idp.get().alias);
 
         // Only the IdP's own error fields. The callback also carries `code` and
         // `state`; those are credentials, not diagnostics, and the dashboard
@@ -1371,6 +1565,149 @@ where
             browser_session_id: None,
             sso_session: Some(sso_session),
             login_action_token: None,
+        })
+    }
+
+    async fn list_reauthentication_providers(
+        &self,
+        identity: Identity,
+        realm_name: String,
+    ) -> Result<Vec<ReauthenticationProvider>, CoreError> {
+        let (scope, user) = active_caller(
+            self.realm_repository.as_ref(),
+            self.user_repository.as_ref(),
+            &identity,
+            &realm_name,
+        )
+        .await?;
+
+        if has_local_password(self.credential_repository.as_ref(), user.get().id).await? {
+            return Ok(Vec::new());
+        }
+
+        let mut providers = Vec::new();
+        for link in self.link_repository.get_by_user_id(&user).await? {
+            let Some(idp) = self
+                .identity_provider_repository
+                .get_identity_provider_by_id(link.identity_provider_id.into())
+                .await?
+            else {
+                continue;
+            };
+            let idp = idp.in_realm(&scope)?.into_inner();
+            let usable = idp.enabled
+                && OAuthProviderConfig::try_from(idp.config)
+                    .is_ok_and(|config| config.supports_reauthentication());
+            if usable {
+                providers.push(ReauthenticationProvider {
+                    alias: idp.alias,
+                    display_name: idp.display_name,
+                });
+            }
+        }
+
+        Ok(providers)
+    }
+
+    #[instrument(
+        skip(self, identity, input),
+        fields(realm.name = %input.realm_name, provider.alias = %input.alias),
+    )]
+    async fn initiate_reauthentication(
+        &self,
+        identity: Identity,
+        input: ReauthenticationInput,
+    ) -> Result<BrokerLoginOutput, CoreError> {
+        let (scope, user) = active_caller(
+            self.realm_repository.as_ref(),
+            self.user_repository.as_ref(),
+            &identity,
+            &input.realm_name,
+        )
+        .await?;
+        self.refuse_local_password(user.get().id).await?;
+
+        let idp = self
+            .identity_provider_repository
+            .get_identity_provider_by_realm_and_alias(scope.id(), &input.alias)
+            .await?
+            .ok_or(CoreError::ProviderNotFound)?;
+        if !idp.enabled {
+            return Err(CoreError::ProviderDisabled);
+        }
+
+        let config: OAuthProviderConfig = idp.config.clone().try_into()?;
+        if !config.supports_reauthentication() {
+            return Err(CoreError::InvalidProviderConfiguration(
+                "Re-authentication needs an issuer and a JWKS URL".to_string(),
+            ));
+        }
+
+        if !self
+            .link_repository
+            .get_by_user_id(&user)
+            .await?
+            .iter()
+            .any(|link| link.identity_provider_id == idp.id)
+        {
+            return Err(CoreError::LinkNotFound);
+        }
+
+        let client = self
+            .client_repository
+            .get_by_client_id(input.client_id, scope.id())
+            .await
+            .map_err(|_| CoreError::ClientNotFound)?
+            .in_realm(&scope)?
+            .into_inner();
+
+        let broker_state = Self::generate_random_string(32);
+        let nonce = Self::generate_random_string(32);
+        let code_verifier = config
+            .use_pkce
+            .unwrap_or(false)
+            .then(Self::generate_pkce_verifier);
+        let code_challenge = code_verifier.as_deref().map(Self::generate_pkce_challenge);
+
+        let authorization_url = self.build_authorization_url(
+            &config,
+            &callback_url(&input.base_url, scope.name(), &idp.alias),
+            &broker_state,
+            code_challenge.as_deref(),
+            Some(&nonce),
+        );
+
+        let broker_session = self
+            .broker_session_repository
+            .create(CreateBrokerAuthSessionRequest {
+                realm_id: scope.id().into(),
+                identity_provider_id: idp.id.into(),
+                client_id: client.id,
+                redirect_uri: format!(
+                    "{}/realms/{}/account/security",
+                    input.webapp_base_url,
+                    scope.name()
+                ),
+                response_type: "code".to_string(),
+                scope: String::new(),
+                state: None,
+                nonce: Some(nonce),
+                broker_state,
+                code_verifier,
+                code_challenge: None,
+                code_challenge_method: None,
+                auth_session_id: None,
+                reauthentication: Some(Reauthentication {
+                    user_id: user.get().id,
+                    session_id: input.session_id,
+                }),
+                expires_at: broker_session_expiry(None, Utc::now()),
+            })
+            .await?;
+
+        Ok(BrokerLoginOutput {
+            authorization_url: format!("{authorization_url}&prompt=login&max_age=0"),
+            broker_session_id: broker_session.id,
         })
     }
 
@@ -1720,6 +2057,21 @@ mod tests {
                 "trust_email={trust_email} upstream={upstream_verified:?} local={local_verified}"
             );
         }
+    }
+
+    #[test]
+    fn only_a_sign_in_made_for_the_request_is_fresh() {
+        let started_at = Utc::now();
+        let at = |offset: i64| serde_json::json!({ "auth_time": started_at.timestamp() + offset });
+
+        assert!(signed_in_since(&at(5), started_at));
+        assert!(signed_in_since(&at(-AUTH_TIME_SKEW_SECS), started_at));
+        assert!(!signed_in_since(&at(-AUTH_TIME_SKEW_SECS - 1), started_at));
+        assert!(!signed_in_since(&serde_json::json!({}), started_at));
+        assert!(!signed_in_since(
+            &serde_json::json!({ "auth_time": started_at.timestamp().to_string() }),
+            started_at,
+        ));
     }
 
     #[test]
@@ -3213,6 +3565,8 @@ mod mapper_step_tests {
     use crate::domain::seawatch::ports::MockSecurityEventRepository;
     use crate::domain::user::ports::MockUserRepository;
     use ferriskey_compass::recorder::FlowRecorder;
+    use ferriskey_domain::credential::ports::MockCredentialRepository;
+    use ferriskey_domain::elevation::ports::MockElevationRepository;
 
     type Captured = Arc<Mutex<Vec<SecurityEvent>>>;
 
@@ -3701,6 +4055,8 @@ mod mapper_step_tests {
         MockSsoSessionPort,
         MockIdentityProviderMapperRepository,
         MockSecurityEventRepository,
+        MockCredentialRepository,
+        MockElevationRepository,
     >;
 
     fn broker(users: MockUserRepository, links: MockIdentityProviderLinkRepository) -> TestBroker {
@@ -3718,6 +4074,8 @@ mod mapper_step_tests {
             Arc::new(MockSsoSessionPort::new()),
             Arc::new(MockIdentityProviderMapperRepository::new()),
             Arc::new(MockSecurityEventRepository::new()),
+            Arc::new(MockCredentialRepository::new()),
+            Arc::new(MockElevationRepository::new()),
             FlowRecorder::disabled(),
         )
     }
@@ -4013,6 +4371,8 @@ mod mapper_step_tests {
             Arc::new(MockSsoSessionPort::new()),
             Arc::new(MockIdentityProviderMapperRepository::new()),
             Arc::new(MockSecurityEventRepository::new()),
+            Arc::new(MockCredentialRepository::new()),
+            Arc::new(MockElevationRepository::new()),
             FlowRecorder::disabled(),
         );
         let tokens = OAuthTokenResponse {
@@ -4285,6 +4645,8 @@ mod mapper_step_tests {
             Arc::new(MockSsoSessionPort::new()),
             Arc::new(MockIdentityProviderMapperRepository::new()),
             Arc::new(MockSecurityEventRepository::new()),
+            Arc::new(MockCredentialRepository::new()),
+            Arc::new(MockElevationRepository::new()),
             FlowRecorder::disabled(),
         );
 
@@ -4523,6 +4885,8 @@ mod mapper_step_tests {
             Arc::new(MockSsoSessionPort::new()),
             Arc::new(MockIdentityProviderMapperRepository::new()),
             Arc::new(MockSecurityEventRepository::new()),
+            Arc::new(MockCredentialRepository::new()),
+            Arc::new(MockElevationRepository::new()),
             FlowRecorder::disabled(),
         );
 
@@ -4597,6 +4961,8 @@ mod mapper_step_tests {
             Arc::new(MockSsoSessionPort::new()),
             Arc::new(MockIdentityProviderMapperRepository::new()),
             Arc::new(MockSecurityEventRepository::new()),
+            Arc::new(MockCredentialRepository::new()),
+            Arc::new(MockElevationRepository::new()),
             FlowRecorder::disabled(),
         );
 

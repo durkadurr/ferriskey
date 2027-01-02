@@ -7,6 +7,7 @@ use uuid::Uuid;
 
 use crate::domain::abyss::identity_provider::broker::{
     BrokerAuthSession, BrokerAuthSessionRepository, CreateBrokerAuthSessionRequest,
+    Reauthentication,
 };
 use crate::domain::common::entities::app_errors::CoreError;
 use crate::domain::common::generate_uuid_v7;
@@ -49,6 +50,8 @@ impl BrokerAuthSessionRepository for PostgresBrokerAuthSessionRepository {
             code_challenge: Set(request.code_challenge),
             code_challenge_method: Set(request.code_challenge_method),
             auth_session_id: Set(request.auth_session_id),
+            reauth_user_id: Set(request.reauthentication.map(|reauth| reauth.user_id)),
+            reauth_session_id: Set(request.reauthentication.map(|reauth| reauth.session_id)),
             created_at: Set(now),
             expires_at: Set(expires_at),
         };
@@ -149,6 +152,12 @@ impl From<crate::entity::broker_auth_sessions::Model> for BrokerAuthSession {
             code_challenge: model.code_challenge,
             code_challenge_method: model.code_challenge_method,
             auth_session_id: model.auth_session_id,
+            reauthentication: model.reauth_user_id.zip(model.reauth_session_id).map(
+                |(user_id, session_id)| Reauthentication {
+                    user_id,
+                    session_id,
+                },
+            ),
             created_at: model.created_at.with_timezone(&Utc),
             expires_at: model.expires_at.with_timezone(&Utc),
         }

@@ -601,6 +601,8 @@ type ApplicationBrokerService = BrokerServiceImpl<
     ApplicationSsoSession,
     IdentityProviderMapperRepo,
     SecurityEventRepo,
+    CredentialRepo,
+    ElevationRepo,
 >;
 
 #[derive(Clone, Debug)]
